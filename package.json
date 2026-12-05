@@ -1,0 +1,81 @@
+{
+  "name": "gmm-traefik-vscode",
+  "displayName": "Traefik Config (GMM)",
+  "description": "Traefik v2.11 and v3 configuration intelligence for static files, file-provider routing, Docker/Compose labels and Kubernetes CRDs.",
+  "version": "0.1.0",
+  "publisher": "gmm",
+  "author": { "name": "Juan Torchia" },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/JuanTorchia/gmm-traefik-vscode" },
+  "bugs": { "url": "https://github.com/JuanTorchia/gmm-traefik-vscode/issues" },
+  "homepage": "https://gmmhub.net/?utm_source=marketplace&utm_medium=extension&utm_campaign=gmm-traefik-vscode",
+  "engines": { "vscode": "^1.110.0", "node": ">=24.0.0" },
+  "categories": ["Programming Languages", "Linters", "Snippets"],
+  "keywords": ["traefik", "docker", "compose", "swarm", "reverse-proxy", "yaml", "toml", "kubernetes", "tls", "lsp"],
+  "main": "./client/out/extension.js",
+  "activationEvents": ["onLanguage:yaml", "onLanguage:toml", "workspaceContains:**/traefik.{yml,yaml,toml}", "workspaceContains:**/docker-compose*.yml"],
+  "contributes": {
+    "configuration": {
+      "title": "Traefik Config (GMM)",
+      "properties": {
+        "traefik.version": {
+          "type": "string",
+          "default": "3.8",
+          "enum": ["2.11", "3.8"],
+          "markdownDescription": "Traefik reference version used for validation and completion."
+        },
+        "traefik.validate.enable": { "type": "boolean", "default": true, "markdownDescription": "Enable Traefik diagnostics." },
+        "traefik.completion.enable": { "type": "boolean", "default": true, "markdownDescription": "Enable context-aware Traefik completion." },
+        "traefik.tls.lint.enable": { "type": "boolean", "default": true, "markdownDescription": "Check TLS options against conservative Mozilla-compatible guidance." },
+        "traefik.security.lint.enable": { "type": "boolean", "default": true, "markdownDescription": "Report exposed dashboard/API and clearly unsafe HTTP/TLS configurations." },
+        "traefik.certificates.diagnostics": { "type": "boolean", "default": true, "markdownDescription": "Inspect file-provider certificates for expiry and key mismatches." },
+        "traefik.certificates.expiryWarningDays": { "type": "integer", "default": 30, "minimum": 0 },
+        "traefik.certView.codeLens": { "type": "boolean", "default": true, "markdownDescription": "Show Open in CertView above file certificate entries." },
+        "traefik.trace.server": { "type": "string", "default": "off", "enum": ["off", "messages", "verbose"] }
+      }
+    },
+    "commands": [
+      { "command": "traefik.restartServer", "title": "Traefik: Restart Language Server" },
+      { "command": "traefik.openInCertView", "title": "Traefik: Open Certificate in CertView" }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "compile": "tsc --noEmit",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "esbuild client/src/extension.ts --bundle --outfile=client/out/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "build:server": "esbuild server/src/server.ts --bundle --outfile=server/out/server.js --format=cjs --platform=node --minify",
+    "lint": "eslint .",
+    "test": "tsx --test test/**/*.test.ts",
+    "catalog:generate": "node scripts/generate-catalog.cjs",
+    "catalog:check": "node scripts/generate-catalog.cjs --check",
+    "package": "vsce package --no-dependencies",
+    "package:check": "node scripts/check-vsix-contents.cjs"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0",
+    "vscode-languageserver": "11.0.2",
+    "vscode-languageserver-textdocument": "1.0.16",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.11",
+    "@types/vscode": "1.110.0",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "eslint-plugin-security": "4.2.1",
+    "globals": "17.14.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0"
+  },
+  "overrides": {
+    "@vscode/vsce": {
+      "glob": "15.0.0",
+      "minimatch": "11.0.10"
+    }
+  }
+}

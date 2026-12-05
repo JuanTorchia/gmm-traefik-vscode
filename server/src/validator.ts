@@ -1,0 +1,205 @@
+import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
+import { getEntries, isKnownPath, normalizeCatalogPath } from './catalog';
+import { AnalyzedDocument, Property, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { certificateDiagnostics } from './certificates';
+
+const HTTP_MATCHERS_V2 = new Set(['host', 'hostregexp', 'headers', 'headersregexp', 'method', 'path', 'pathprefix', 'pathregexp', 'query', 'clientip']);
+const HTTP_MATCHERS_V3 = new Set(['host', 'hostregexp', 'header', 'headerregexp', 'method', 'path', 'pathprefix', 'pathregexp', 'query', 'queryregexp', 'clientip']);
+const TCP_MATCHERS = new Set(['hostsni', 'hostsniregexp', 'clientip', 'alpn']);
+const WEAK_CIPHER = /(?:RC4|3DES|DES-CBC|NULL|EXPORT|MD5)/i;
+
+export function validateDocument(
+  document: AnalyzedDocument,
+  settings: ServerSettings,
+  workspace: WorkspaceDefinitions,
+  workspaceRoots: readonly string[],
+): Diagnostic[] {
+  if (document.kind === 'none') return [];
+  const diagnostics = [...document.syntaxDiagnostics];
+  if (!settings.validate) return diagnostics;
+  diagnostics.push(...validateCatalog(document, settings));
+  diagnostics.push(...validateResources(document, settings, workspace));
+  if (settings.tlsLint) diagnostics.push(...validateTls(document));
+  if (settings.securityLint) diagnostics.push(...validateSecurity(document));
+  if (settings.certificateDiagnostics) diagnostics.push(...certificateDiagnostics(document, workspaceRoots, settings.expiryWarningDays));
+  return diagnostics;
+}
+
+function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
+  if (document.kind === 'kubernetes') return [];
+  const kind = document.kind === 'compose' ? 'labels' : document.kind;
+  if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels') return [];
+  const selected = getEntries(settings.version, kind);
+  const otherVersion = settings.version === '3.8' ? '2.11' : '3.8';
+  const other = getEntries(otherVersion, kind);
+  const diagnostics: Diagnostic[] = [];
+  for (const property of document.properties) {
+    const normalized = normalizeCatalogPath(property.path);
+    if (isKnownPath(selected, normalized)) continue;
+    if (isStructuralName(normalized, kind)) continue;
+    const wrongVersion = isKnownPath(other, normalized);
+    diagnostics.push({
+      range: property.keyRange,
+      severity: DiagnosticSeverity.Warning,
+      source: 'Traefik',
+      code: wrongVersion ? 'traefik-wrong-version' : 'traefik-unknown-key',
+      message: wrongVersion
+        ? `“${property.displayPath.at(-1)}” belongs to Traefik ${otherVersion}, but validation targets ${settings.version}.`
+        : `Unknown Traefik ${kind === 'labels' ? 'label' : 'key'} “${property.displayPath.join('.')}”.`,
+    });
+  }
+  return diagnostics;
+}
+
+function validateResources(document: AnalyzedDocument, settings: ServerSettings, workspace: WorkspaceDefinitions): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  for (const resource of document.resources) {
+    if (resource.type !== 'routers') continue;
+    const rule = first(resource, 'rule');
+    const service = first(resource, 'service');
+    if (document.kind === 'dynamic') {
+      if (!rule) diagnostics.push(issue(resource.range, 'traefik-router-rule', `Router “${resource.name}” has no rule.`));
+      if (!service) diagnostics.push(issue(resource.range, 'traefik-router-service', `Router “${resource.name}” has no service.`));
+    }
+    if (resource.properties.get('rule')?.length && (resource.properties.get('rule')?.length ?? 0) > 1) {
+      diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
+    }
+    if (rule) diagnostics.push(...validateRule(rule, resource, settings));
+    if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service'));
+    for (const middleware of values(first(resource, 'middlewares'))) {
+      diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware'));
+    }
+    for (const entryPoint of values(first(resource, 'entrypoints'))) {
+      if (workspace.entryPoints.size > 0 && !workspace.entryPoints.has(entryPoint.toLowerCase())) {
+        diagnostics.push(issue(first(resource, 'entrypoints')!.valueRange, 'traefik-undefined-entrypoint', `EntryPoint “${entryPoint}” is not defined in the workspace.`, DiagnosticSeverity.Information));
+      }
+    }
+    const resolver = first(resource, 'tls.certresolver');
+    if (resolver && workspace.certificateResolvers.size > 0 && !workspace.certificateResolvers.has(resolver.valueText.toLowerCase())) {
+      diagnostics.push(issue(resolver.valueRange, 'traefik-undefined-certresolver', `Certificate resolver “${resolver.valueText}” is not defined in the workspace.`, DiagnosticSeverity.Information));
+    }
+  }
+  if (document.kind === 'kubernetes' && /\bkind:\s*IngressRoute\b/i.test(document.text) && !/\bmatch:\s*\S+/i.test(document.text)) {
+    diagnostics.push(issue(document.resources[0]?.range ?? Range.create(0, 0, 0, 1), 'traefik-router-rule', 'IngressRoute has no route match expression.'));
+  }
+  return diagnostics;
+}
+
+function validateRule(property: Property, resource: TraefikResource, settings: ServerSettings): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const rule = property.valueText;
+  const syntaxProperty = first(resource, 'rulesyntax');
+  const syntax = (syntaxProperty?.valueText === 'v2' || syntaxProperty?.valueText === 'v3') ? syntaxProperty.valueText : (settings.version === '2.11' ? 'v2' : 'v3');
+  let depth = 0;
+  let quote: string | undefined;
+  for (const character of rule) {
+    if ((character === '`' || character === '"') && quote === character) quote = undefined;
+    else if ((character === '`' || character === '"') && !quote) quote = character;
+    else if (!quote && character === '(') depth += 1;
+    else if (!quote && character === ')') depth -= 1;
+    if (depth < 0) break;
+  }
+  if (depth !== 0 || quote) diagnostics.push(issue(property.valueRange, 'traefik-rule-syntax', 'Unbalanced Traefik rule expression.', DiagnosticSeverity.Error));
+  const matchers = [...rule.matchAll(/\b([A-Za-z][A-Za-z0-9]*)\s*\(/g)].map((match) => match[1]);
+  const allowed = resource.protocol === 'http' ? (syntax === 'v2' ? HTTP_MATCHERS_V2 : HTTP_MATCHERS_V3) : TCP_MATCHERS;
+  for (const matcher of matchers) {
+    if (allowed.has(matcher.toLowerCase())) continue;
+    const renamed = syntax === 'v3' && ['headers', 'headersregexp'].includes(matcher.toLowerCase());
+    diagnostics.push(issue(
+      property.valueRange,
+      renamed ? 'traefik-rule-version' : 'traefik-rule-matcher',
+      renamed ? `Matcher ${matcher} is v2 syntax; use ${matcher.replace(/^Headers/, 'Header')} in v3.` : `Unknown ${resource.protocol.toUpperCase()} matcher “${matcher}” for ${syntax}.`,
+    ));
+  }
+  if (syntax === 'v3' && /HostRegexp\s*\(\s*[`"]\{[^}]+:[^}]+\}/i.test(rule)) {
+    diagnostics.push(issue(property.valueRange, 'traefik-rule-version', 'Named HostRegexp placeholders are v2 syntax; v3 expects a Go regular expression.'));
+  }
+  return diagnostics;
+}
+
+function validateReference(
+  property: Property,
+  protocol: string,
+  definitions: Map<string, Set<string>>,
+  type: string,
+): Diagnostic[] {
+  return validateReferenceValue(property.valueText, property, protocol, definitions, type);
+}
+
+function validateReferenceValue(
+  raw: string,
+  property: Property,
+  protocol: string,
+  definitions: Map<string, Set<string>>,
+  type: string,
+): Diagnostic[] {
+  const value = raw.trim();
+  if (!value || value.includes('@') || ['noop@internal', 'api@internal', 'ping@internal'].includes(value.toLowerCase())) return [];
+  const known = definitions.get(protocol);
+  if (known?.has(value.toLowerCase())) return [];
+  return [issue(property.valueRange, `traefik-undefined-${type}`, `Referenced ${type} “${value}” is not defined in the workspace.`, DiagnosticSeverity.Information)];
+}
+
+function validateTls(document: AnalyzedDocument): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  for (const property of document.properties) {
+    const key = property.path.at(-1);
+    if (key === 'minversion' && /VersionTLS1[01]/i.test(property.valueText)) {
+      diagnostics.push(issue(property.valueRange, 'tls-weak-protocol', 'TLS 1.0 and 1.1 are obsolete; require TLS 1.2 or newer.'));
+    }
+    if (key === 'ciphersuites' && WEAK_CIPHER.test(property.valueText)) {
+      diagnostics.push(issue(property.valueRange, 'tls-weak-cipher', 'Weak cipher suite in Traefik TLS options.'));
+    }
+    if (key === 'insecureskipverify' && truthy(property.value)) {
+      diagnostics.push(issue(property.valueRange, 'tls-insecure-skip-verify', 'TLS certificate verification is disabled.'));
+    }
+  }
+  return diagnostics;
+}
+
+function validateSecurity(document: AnalyzedDocument): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const insecure = document.properties.find((property) => property.path.join('.') === 'api.insecure');
+  if (insecure && truthy(insecure.value)) {
+    diagnostics.push(issue(insecure.valueRange, 'sec-dashboard-insecure', 'Traefik API/dashboard is exposed on the insecure internal entryPoint.', DiagnosticSeverity.Error));
+  }
+  for (const router of document.resources.filter((resource) => resource.type === 'routers' && resource.protocol === 'http')) {
+    const service = first(router, 'service');
+    if (service?.valueText.toLowerCase() !== 'api@internal') continue;
+    const middlewareValues = values(first(router, 'middlewares')).join(',').toLowerCase();
+    if (!/(?:auth|oidc|jwt|forward)/.test(middlewareValues)) {
+      diagnostics.push(issue(router.range, 'sec-dashboard-no-auth', `Dashboard router “${router.name}” has no apparent authentication middleware.`));
+    }
+  }
+  const httpEntryPoints = document.properties.filter((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:80(?:\/tcp)?$/.test(property.valueText));
+  const hasHttps = document.properties.some((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:443(?:\/tcp)?$/.test(property.valueText));
+  const redirects = document.properties.some((property) => property.path.includes('redirections') && property.path.at(-1) === 'to' && property.valueText.length > 0);
+  if (hasHttps && !redirects) {
+    for (const entryPoint of httpEntryPoints) diagnostics.push(issue(entryPoint.valueRange, 'sec-http-no-redirect', 'HTTP entryPoint has no configured HTTPS redirect.', DiagnosticSeverity.Information));
+  }
+  return diagnostics;
+}
+
+function first(resource: TraefikResource, field: string): Property | undefined {
+  return resource.properties.get(field)?.[0];
+}
+
+function values(property: Property | undefined): string[] {
+  if (!property) return [];
+  if (Array.isArray(property.value)) return property.value.map(String).flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
+  return property.valueText.split(',').map((value) => value.trim()).filter(Boolean);
+}
+
+function truthy(value: unknown): boolean {
+  return value === true || String(value).toLowerCase() === 'true';
+}
+
+function issue(range: Range, code: string, message: string, severity: DiagnosticSeverity = DiagnosticSeverity.Warning): Diagnostic {
+  return { range, severity, source: 'Traefik', code, message };
+}
+
+function isStructuralName(path: string[], kind: string): boolean {
+  if (kind === 'static' && path.length === 2 && ['entrypoints', 'certificatesresolvers'].includes(path[0])) return true;
+  if (kind === 'dynamic' && path.length === 3 && ['routers', 'services', 'middlewares', 'serverstransports'].includes(path[1])) return true;
+  return false;
+}

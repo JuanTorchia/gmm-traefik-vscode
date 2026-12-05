@@ -1,0 +1,146 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, it } from 'node:test';
+import path from 'node:path';
+import { Diagnostic } from 'vscode-languageserver/node';
+import { TextDocument } from 'vscode-languageserver-textdocument';
+import { analyzeDocument, classifyDocument } from '../server/src/analyzer';
+import { AnalyzedDocument, DEFAULT_SETTINGS, ServerSettings } from '../server/src/model';
+import { collectWorkspaceDefinitions, provideSymbols } from '../server/src/providers';
+import { validateDocument } from '../server/src/validator';
+
+function analyze(name: string, text: string): AnalyzedDocument {
+  return analyzeDocument(TextDocument.create(`file:///workspace/${name}`, name.endsWith('.toml') ? 'toml' : 'yaml', 1, text));
+}
+
+function validate(name: string, text: string, overrides: Partial<ServerSettings> = {}): Diagnostic[] {
+  const state = analyze(name, text);
+  return validateDocument(state, { ...DEFAULT_SETTINGS, ...overrides }, collectWorkspaceDefinitions([state]), ['/workspace']);
+}
+
+describe('document detection', () => {
+  it('does not hijack ordinary YAML', () => {
+    const generic = 'name: app\ndatabase:\n  host: localhost\nhttp:\n  timeout: 5\n';
+    assert.equal(classifyDocument('/workspace/config.yml', generic), 'none');
+    assert.deepEqual(validate('config.yml', generic), []);
+  });
+
+  it('does not attach to compose files without Traefik labels', () => {
+    const compose = 'services:\n  web:\n    image: nginx\n    labels:\n      app.example: yes\n';
+    assert.equal(classifyDocument('/workspace/docker-compose.yml', compose), 'none');
+  });
+
+  it('detects only Traefik CRDs in Kubernetes YAML', () => {
+    assert.equal(classifyDocument('/workspace/deploy.yml', 'apiVersion: apps/v1\nkind: Deployment\n'), 'none');
+    assert.equal(classifyDocument('/workspace/route.yml', 'apiVersion: traefik.io/v1alpha1\nkind: IngressRoute\n'), 'kubernetes');
+  });
+});
+
+describe('Traefik validation', () => {
+  it('accepts official and representative Compose fixtures', () => {
+    const fixture = (name: string): string => fs.readFileSync(path.join(__dirname, 'fixtures', name), 'utf8');
+    const official = validate('official-file.yml', fixture('official-file.yml'));
+    assert.deepEqual(official, []);
+    const compose = validate('docker-compose.yml', fixture('compose-real-world.yml'));
+    assert.deepEqual(compose.filter((diagnostic) => diagnostic.code === 'traefik-unknown-key'), []);
+    assert.deepEqual(validate('non-traefik.yml', fixture('non-traefik.yml')), []);
+  });
+
+  it('accepts a real file-provider configuration', () => {
+    const text = `http:
+  routers:
+    app:
+      rule: Host(\`example.com\`)
+      service: app
+      middlewares:
+        - secure
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+  middlewares:
+    secure:
+      headers:
+        stsSeconds: 31536000
+`;
+    const codes = validate('dynamic.yml', text).map((diagnostic) => diagnostic.code);
+    assert.deepEqual(codes, []);
+  });
+
+  it('reports missing router fields and undefined references', () => {
+    const diagnostics = validate('dynamic.yml', `http:
+  routers:
+    broken:
+      middlewares: missing
+`);
+    const codes = new Set(diagnostics.map((diagnostic) => diagnostic.code));
+    assert(codes.has('traefik-router-rule'));
+    assert(codes.has('traefik-router-service'));
+    assert(codes.has('traefik-undefined-middleware'));
+  });
+
+  it('checks v2 versus v3 rule syntax', () => {
+    const diagnostics = validate('dynamic.yml', `http:
+  routers:
+    app:
+      rule: Headers(\`X-Tenant\`, \`acme\`)
+      service: app
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://app
+`);
+    assert(diagnostics.some((diagnostic) => diagnostic.code === 'traefik-rule-version'));
+  });
+
+  it('treats Docker labels case-insensitively', () => {
+    const state = analyze('docker-compose.yml', `services:
+  app:
+    image: app
+    labels:
+      - TRAEFIK.HTTP.ROUTERS.App.Rule=Host(\`example.com\`)
+      - Traefik.HTTP.Routers.App.Service=backend
+      - traefik.http.services.backend.loadbalancer.server.port=8080
+`);
+    assert.equal(state.kind, 'compose');
+    assert.equal(state.resources.find((resource) => resource.type === 'routers')?.name, 'App');
+    const diagnostics = validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/workspace']);
+    assert.equal(diagnostics.filter((diagnostic) => diagnostic.code === 'traefik-unknown-key').length, 0);
+  });
+
+  it('reports version-specific static keys', () => {
+    const diagnostics = validate('traefik.yml', 'core:\n  defaultRuleSyntax: v3\n', { version: '2.11' });
+    assert(diagnostics.some((diagnostic) => diagnostic.code === 'traefik-wrong-version'));
+  });
+
+  it('reports conservative security and TLS issues', () => {
+    const diagnostics = validate('traefik.yml', `api:
+  insecure: true
+entryPoints:
+  web:
+    address: :80
+  websecure:
+    address: :443
+serversTransport:
+  insecureSkipVerify: true
+`);
+    const codes = new Set(diagnostics.map((diagnostic) => diagnostic.code));
+    assert(codes.has('sec-dashboard-insecure'));
+    assert(codes.has('sec-http-no-redirect'));
+    assert(codes.has('tls-insecure-skip-verify'));
+  });
+
+  it('parses TOML resources and provides an outline', () => {
+    const state = analyze('dynamic.toml', `[http.routers.app]
+rule = "Host(\`example.com\`)"
+service = "app"
+[http.services.app.loadBalancer]
+passHostHeader = true
+`);
+    assert.equal(state.kind, 'dynamic');
+    assert.equal(state.resources.length, 2);
+    assert.equal(provideSymbols(state).length, 2);
+  });
+});
