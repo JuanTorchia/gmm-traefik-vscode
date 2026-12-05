@@ -1,0 +1,83 @@
+import * as path from 'node:path';
+import { commands, ExtensionContext, Uri, window, workspace } from 'vscode';
+import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
+
+const CERTVIEW_COMMAND = 'traefik.openInCertView';
+let client: LanguageClient | undefined;
+let starting: Promise<void> | undefined;
+
+export function activate(context: ExtensionContext): void {
+  const ensureStarted = (): Promise<void> => {
+    if (client?.isRunning()) return Promise.resolve();
+    if (starting) return starting;
+    client ??= createClient(context);
+    starting = client.start().then(() => undefined).finally(() => { starting = undefined; });
+    return starting;
+  };
+
+  context.subscriptions.push(
+    commands.registerCommand('traefik.restartServer', async () => {
+      if (client?.isRunning()) await client.restart();
+      else await ensureStarted();
+    }),
+    commands.registerCommand(CERTVIEW_COMMAND, async (raw: string) => {
+      const uri = Uri.file(raw);
+      const certView = await import('vscode').then((vscode) => vscode.extensions.getExtension('gmm.certview'));
+      if (!certView) {
+        const choice = await window.showInformationMessage('CertView is required to inspect this certificate.', 'Install CertView');
+        if (choice) await commands.executeCommand('workbench.extensions.installExtension', 'gmm.certview');
+        return;
+      }
+      await commands.executeCommand('certView.open', uri);
+    })
+  );
+
+  const consider = (name: string, text: string): void => {
+    if (isTraefikDocument(name, text)) void ensureStarted();
+  };
+  if (window.activeTextEditor) consider(window.activeTextEditor.document.fileName, window.activeTextEditor.document.getText());
+  context.subscriptions.push(workspace.onDidOpenTextDocument((doc) => consider(doc.fileName, doc.getText())));
+  void workspace.findFiles('**/{traefik.yml,traefik.yaml,traefik.toml,docker-compose*.yml,docker-compose*.yaml,compose*.yml,compose*.yaml}', '**/node_modules/**', 1)
+    .then((files) => { if (files.length > 0) void ensureStarted(); });
+}
+
+export function deactivate(): PromiseLike<void> | undefined {
+  return client?.stop();
+}
+
+export function isTraefikDocument(fileName: string, text: string): boolean {
+  const base = path.basename(fileName).toLowerCase();
+  if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return true;
+  if (/^(?:docker-)?compose[^/]*\.ya?ml$/.test(base)) return /(?:^|["'\s-])traefik\./im.test(text);
+  if (/apiVersion:\s*traefik\.io\//i.test(text) && /kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)\b/i.test(text)) return true;
+  return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text);
+}
+
+function createClient(context: ExtensionContext): LanguageClient {
+  const serverModule = context.asAbsolutePath(path.join('server', 'out', 'server.js'));
+  const serverOptions: ServerOptions = {
+    run: { module: serverModule, transport: TransportKind.ipc },
+    debug: { module: serverModule, transport: TransportKind.ipc, options: { execArgv: ['--nolazy', '--inspect=6012'] } },
+  };
+  const clientOptions: LanguageClientOptions = {
+    documentSelector: [
+      { scheme: 'file', pattern: '**/traefik.yml' }, { scheme: 'file', pattern: '**/traefik.yaml' },
+      { scheme: 'file', pattern: '**/traefik.toml' },
+      { scheme: 'file', pattern: '**/docker-compose*.yml' }, { scheme: 'file', pattern: '**/docker-compose*.yaml' },
+      { scheme: 'file', pattern: '**/compose*.yml' }, { scheme: 'file', pattern: '**/compose*.yaml' },
+      { scheme: 'file', language: 'yaml' }, { scheme: 'untitled', language: 'yaml' },
+      { scheme: 'file', language: 'toml' }, { scheme: 'untitled', language: 'toml' },
+    ],
+    outputChannelName: 'Traefik Config (GMM)',
+    traceOutputChannel: window.createOutputChannel('Traefik Config (GMM) (Trace)', { log: true }),
+    markdown: { isTrusted: { enabledCommands: [CERTVIEW_COMMAND] } },
+    middleware: {
+      provideCodeLenses: async (document, token, next) => {
+        const lenses = await next(document, token);
+        if (await import('vscode').then((vscode) => vscode.extensions.getExtension('gmm.certview'))) return lenses;
+        return lenses?.filter((lens) => lens.command?.command !== CERTVIEW_COMMAND);
+      },
+    },
+  };
+  return new LanguageClient('traefik', 'Traefik Language Server', serverOptions, clientOptions);
+}

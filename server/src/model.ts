@@ -1,0 +1,69 @@
+import { Diagnostic, Range } from 'vscode-languageserver/node';
+
+export type DocumentKind = 'static' | 'dynamic' | 'compose' | 'kubernetes' | 'none';
+
+export interface Property {
+  path: string[];
+  displayPath: string[];
+  value: unknown;
+  valueText: string;
+  keyRange: Range;
+  valueRange: Range;
+  line: number;
+}
+
+export interface TraefikResource {
+  protocol: 'http' | 'tcp' | 'udp';
+  type: 'routers' | 'services' | 'middlewares';
+  name: string;
+  range: Range;
+  properties: Map<string, Property[]>;
+}
+
+export interface CertificateReference {
+  certFile: string;
+  keyFile?: string;
+  range: Range;
+}
+
+export interface AnalyzedDocument {
+  uri: string;
+  fileName: string;
+  text: string;
+  kind: DocumentKind;
+  properties: Property[];
+  resources: TraefikResource[];
+  entryPoints: Set<string>;
+  certificateResolvers: Set<string>;
+  certificates: CertificateReference[];
+  syntaxDiagnostics: Diagnostic[];
+}
+
+export interface WorkspaceDefinitions {
+  entryPoints: Set<string>;
+  certificateResolvers: Set<string>;
+  services: Map<string, Set<string>>;
+  middlewares: Map<string, Set<string>>;
+}
+
+export interface ServerSettings {
+  version: '2.11' | '3.8';
+  validate: boolean;
+  completion: boolean;
+  tlsLint: boolean;
+  securityLint: boolean;
+  certificateDiagnostics: boolean;
+  expiryWarningDays: number;
+  certViewCodeLens: boolean;
+}
+
+export const DEFAULT_SETTINGS: ServerSettings = {
+  version: '3.8',
+  validate: true,
+  completion: true,
+  tlsLint: true,
+  securityLint: true,
+  certificateDiagnostics: true,
+  expiryWarningDays: 30,
+  certViewCodeLens: true,
+};

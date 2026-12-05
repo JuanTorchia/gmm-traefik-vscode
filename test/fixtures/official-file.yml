@@ -1,0 +1,24 @@
+http:
+  routers:
+    app:
+      rule: Host(`example.com`)
+      entryPoints:
+        - websecure
+      service: app
+      tls:
+        options: modern
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+  middlewares:
+    secure-headers:
+      headers:
+        stsSeconds: 31536000
+        forceSTSHeader: true
+tls:
+  options:
+    modern:
+      minVersion: VersionTLS12
+      sniStrict: true

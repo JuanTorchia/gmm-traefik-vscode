@@ -1,0 +1,13 @@
+.github/**
+.gitignore
+test/**
+scripts/**
+docs/**
+client/src/**
+server/src/**
+coverage/**
+node_modules/**
+tsconfig.json
+eslint.config.js
+package-lock.json
+server/src/data/catalog.json

@@ -1,0 +1,8 @@
+name: application
+services:
+  database:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: application
+http:
+  timeout: 30
