@@ -6,7 +6,7 @@ import { Diagnostic } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument, classifyDocument } from '../server/src/analyzer';
 import { AnalyzedDocument, DEFAULT_SETTINGS, ServerSettings } from '../server/src/model';
-import { collectWorkspaceDefinitions, provideSymbols } from '../server/src/providers';
+import { collectWorkspaceDefinitions, provideCompletions, provideSymbols } from '../server/src/providers';
 import { validateDocument } from '../server/src/validator';
 
 function analyze(name: string, text: string): AnalyzedDocument {
@@ -142,5 +142,32 @@ passHostHeader = true
     assert.equal(state.kind, 'dynamic');
     assert.equal(state.resources.length, 2);
     assert.equal(provideSymbols(state).length, 2);
+  });
+});
+
+describe('completion edit ranges', () => {
+  function complete(name: string, text: string): { label: string; range: unknown; newText: string }[] {
+    const lines = text.split('\n');
+    const position = { line: lines.length - 1, character: lines[lines.length - 1].length };
+    const doc = TextDocument.create(`file:///workspace/${name}`, 'yaml', 1, text);
+    return provideCompletions(analyzeDocument(doc), doc, position, DEFAULT_SETTINGS).map((item) => {
+      assert.ok(item.textEdit && 'range' in item.textEdit, `${item.label} has no edit range`);
+      return { label: item.label, range: item.textEdit.range, newText: item.textEdit.newText };
+    });
+  }
+
+  it('replaces only the label segment after the last dot', () => {
+    const items = complete('docker-compose.yml', 'services:\n  app:\n    labels:\n      traefik.enable: "true"\n      traefik.http.routers.app.mi');
+    const middlewares = items.find((item) => item.label === 'middlewares');
+    assert.ok(middlewares);
+    assert.deepEqual(middlewares.range, { start: { line: 4, character: 31 }, end: { line: 4, character: 33 } });
+    assert.equal(middlewares.newText, 'middlewares');
+  });
+
+  it('replaces the key being typed in file-provider YAML', () => {
+    const items = complete('dynamic.yml', 'http:\n  middlewares:\n    gzip:\n      comp');
+    const compress = items.find((item) => item.label.toLowerCase() === 'compress');
+    assert.ok(compress);
+    assert.deepEqual(compress.range, { start: { line: 3, character: 6 }, end: { line: 3, character: 10 } });
   });
 });

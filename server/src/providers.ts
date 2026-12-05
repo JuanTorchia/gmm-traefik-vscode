@@ -5,7 +5,9 @@ import {
   Hover,
   MarkupKind,
   Position,
+  Range,
   SymbolKind,
+  TextEdit,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { completionChildren, findEntry, getEntries } from './catalog';
@@ -15,16 +17,22 @@ import { AnalyzedDocument, ServerSettings, WorkspaceDefinitions } from './model'
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none' || document.kind === 'kubernetes') return [];
   const line = textDocument.getText({ start: { line: position.line, character: 0 }, end: position });
-  if (document.kind === 'compose') return labelCompletions(line, settings);
+  if (document.kind === 'compose') return labelCompletions(line, position, settings);
   const kind = document.kind === 'static' ? 'static' : 'dynamic';
   const entries = getEntries(settings.version, kind);
   const parent = inferYamlParent(textDocument.getText(), position.line, line);
+  // An explicit edit range makes clients filter on the key being typed, not on their own word boundaries.
+  const range = replaceRange(position, /[A-Za-z0-9_-]*$/.exec(line)?.[0].length ?? 0);
   return completionChildren(entries, parent).map((child) => ({
     label: renderKey(child),
     kind: CompletionItemKind.Property,
     detail: `Traefik ${settings.version} ${kind} option`,
-    insertText: `${renderKey(child)}: `,
+    textEdit: TextEdit.replace(range, `${renderKey(child)}: `),
   }));
+}
+
+function replaceRange(position: Position, length: number): Range {
+  return Range.create(position.line, position.character - length, position.line, position.character);
 }
 
 export function provideHover(document: AnalyzedDocument, position: Position, settings: ServerSettings): Hover | undefined {
@@ -84,7 +92,7 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
   return definitions;
 }
 
-function labelCompletions(line: string, settings: ServerSettings): CompletionItem[] {
+function labelCompletions(line: string, position: Position, settings: ServerSettings): CompletionItem[] {
   const lower = line.toLowerCase();
   const start = lower.lastIndexOf('traefik.');
   if (start < 0) return [];
@@ -101,11 +109,13 @@ function labelCompletions(line: string, settings: ServerSettings): CompletionIte
     const child = parts[segments.length];
     if (!['_name_', '_index_', '**'].includes(child) && child.startsWith(fragment)) candidates.add(child);
   }
+  // Replace only the segment after the last dot; without a range JetBrains IDEs treat the whole label as the prefix.
+  const range = replaceRange(position, fragment.length);
   return [...candidates].sort().map((candidate) => ({
     label: candidate,
     kind: CompletionItemKind.Property,
     detail: `Traefik ${settings.version} label segment`,
-    insertText: candidate,
+    textEdit: TextEdit.replace(range, candidate),
   }));
 }
 
