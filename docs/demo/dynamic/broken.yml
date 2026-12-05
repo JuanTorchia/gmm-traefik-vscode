@@ -1,0 +1,33 @@
+http:
+  routers:
+    blog:
+      rule: Host(`blog.example.test`) && PathPrefix(`/admin`
+      entryPoints:
+        - websecure
+      service: blog-backend
+      middlewares:
+        - auth
+
+    legacy:
+      rule: HostRegexp(`{subdomain:[a-z]+}.example.test`)
+      entryPoints:
+        - web
+      service: blog
+
+  services:
+    blog:
+      loadBalancer:
+        serversTransport: insecure
+        servers:
+          - url: https://blog:8443
+
+  serversTransports:
+    insecure:
+      insecureSkipVerify: true
+
+tls:
+  options:
+    legacy:
+      minVersion: VersionTLS10
+      cipherSuites:
+        - TLS_RSA_WITH_3DES_EDE_CBC_SHA

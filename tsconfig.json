@@ -9,5 +9,6 @@
     "resolveJsonModule": true,
     "types": ["node", "vscode"]
   },
-  "include": ["client/src/**/*.ts", "server/src/**/*.ts", "test/**/*.ts"]
+  "include": ["client/src/**/*.ts", "server/src/**/*.ts", "test/**/*.ts"],
+  "exclude": ["test/integration"]
 }

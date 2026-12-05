@@ -4,3 +4,8 @@ server/out/
 coverage/
 *.vsix
 *.log
+.vscode-test/
+test/integration/out/
+docs/images/frames/
+# Self-signed demo certificate for screenshots (the key is not committed).
+docs/demo/certs/*.key

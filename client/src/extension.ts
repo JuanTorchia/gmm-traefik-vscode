@@ -28,7 +28,8 @@ export function activate(context: ExtensionContext): void {
         if (choice) await commands.executeCommand('workbench.extensions.installExtension', 'gmm.certview');
         return;
       }
-      await commands.executeCommand('certView.open', uri);
+      if (!certView.isActive) await certView.activate();
+      await commands.executeCommand('certview.openCertificate', uri);
     })
   );
 
