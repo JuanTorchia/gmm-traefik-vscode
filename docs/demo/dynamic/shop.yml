@@ -1,0 +1,72 @@
+http:
+  routers:
+    shop:
+      rule: Host(`shop.example.test`) && PathPrefix(`/`)
+      entryPoints:
+        - websecure
+      service: shop
+      middlewares:
+        - secure-headers
+      tls:
+        options: modern
+
+    shop-api:
+      rule: Host(`shop.example.test`) && PathPrefix(`/api`)
+      entryPoints:
+        - websecure
+      service: shop-api
+      middlewares:
+        - secure-headers
+        - api-ratelimit
+      tls:
+        certResolver: letsencrypt
+
+    dashboard:
+      rule: Host(`traefik.example.test`)
+      entryPoints:
+        - websecure
+      service: api@internal
+      middlewares:
+        - dashboard-auth
+      tls: {}
+
+  services:
+    shop:
+      loadBalancer:
+        servers:
+          - url: http://shop-1:8080
+          - url: http://shop-2:8080
+        healthCheck:
+          path: /healthz
+          interval: 10s
+
+    shop-api:
+      loadBalancer:
+        servers:
+          - url: http://api:9000
+
+  middlewares:
+    secure-headers:
+      headers:
+        stsSeconds: 63072000
+        stsIncludeSubdomains: true
+        contentTypeNosniff: true
+
+    api-ratelimit:
+      rateLimit:
+        average: 100
+        burst: 50
+
+    dashboard-auth:
+      basicAuth:
+        usersFile: /etc/traefik/users
+
+tls:
+  certificates:
+    - certFile: certs/example.pem
+      keyFile: certs/example.key
+
+  options:
+    modern:
+      minVersion: VersionTLS12
+      sniStrict: true

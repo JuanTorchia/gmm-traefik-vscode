@@ -9,6 +9,9 @@
   "repository": { "type": "git", "url": "https://github.com/JuanTorchia/gmm-traefik-vscode" },
   "bugs": { "url": "https://github.com/JuanTorchia/gmm-traefik-vscode/issues" },
   "homepage": "https://gmmhub.net/?utm_source=marketplace&utm_medium=extension&utm_campaign=gmm-traefik-vscode",
+  "sponsor": { "url": "https://github.com/sponsors/JuanTorchia" },
+  "icon": "images/icon.png",
+  "galleryBanner": { "color": "#181824", "theme": "dark" },
   "engines": { "vscode": "^1.110.0", "node": ">=24.0.0" },
   "categories": ["Programming Languages", "Linters", "Snippets"],
   "keywords": ["traefik", "docker", "compose", "swarm", "reverse-proxy", "yaml", "toml", "kubernetes", "tls", "lsp"],
@@ -46,7 +49,10 @@
     "build:client": "esbuild client/src/extension.ts --bundle --outfile=client/out/extension.js --external:vscode --format=cjs --platform=node --minify",
     "build:server": "esbuild server/src/server.ts --bundle --outfile=server/out/server.js --format=cjs --platform=node --minify",
     "lint": "eslint .",
-    "test": "tsx --test test/**/*.test.ts",
+    "test": "tsx --test test/*.test.ts",
+    "test:integration": "tsc -p test/integration/tsconfig.json && node ./test/integration/runTests.js",
+    "demo:capture": "npm run build && tsc -p test/integration/tsconfig.json && xvfb-run -a -s \"-screen 0 1600x1000x24\" node ./test/integration/runTests.js --demo",
+    "demo:gifs": "node scripts/generate-demo-gifs.cjs",
     "catalog:generate": "node scripts/generate-catalog.cjs",
     "catalog:check": "node scripts/generate-catalog.cjs --check",
     "package": "vsce package --no-dependencies",
@@ -60,15 +66,19 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/mocha": "10.0.10",
     "@types/node": "26.6.11",
     "@types/vscode": "1.110.0",
     "@typescript-eslint/eslint-plugin": "8.74.0",
     "@typescript-eslint/parser": "8.74.0",
+    "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-security": "4.2.1",
-    "globals": "17.14.0",
+    "glob": "15.0.0",
+    "globals": "17.15.0",
+    "mocha": "12.0.3",
     "tsx": "4.23.15",
     "typescript": "6.0"
   },
@@ -76,6 +86,8 @@
     "@vscode/vsce": {
       "glob": "15.0.0",
       "minimatch": "11.0.10"
-    }
+    },
+    "minimatch": "11.0.10",
+    "glob": "$glob"
   }
 }

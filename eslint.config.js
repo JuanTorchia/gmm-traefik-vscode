@@ -16,5 +16,9 @@ module.exports = [
       '@typescript-eslint/no-explicit-any': 'error'
     }
   },
+  {
+    files: ['test/integration/**/*.ts'],
+    languageOptions: { parserOptions: { project: './test/integration/tsconfig.json' }, globals: { ...globals.node, ...globals.mocha } }
+  },
   { files: ['**/*.js', '**/*.cjs'], languageOptions: { globals: { ...globals.node } } }
 ];
