@@ -38,7 +38,7 @@ jobs:
         run: npm audit --audit-level=high
 
       - name: Catalog reproducibility
-        run: npm run catalog:check
+        run: npm run catalog:check && npm run gateway:check
 
       - name: Unit tests
         run: npm test

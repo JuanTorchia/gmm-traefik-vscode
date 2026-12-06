@@ -51,6 +51,8 @@ export function isTraefikDocument(fileName: string, text: string): boolean {
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return true;
   if (/^(?:docker-)?compose[^/]*\.ya?ml$/.test(base)) return /(?:^|["'\s-])traefik\./im.test(text);
   if (/apiVersion:\s*traefik\.io\//i.test(text) && /kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)\b/i.test(text)) return true;
+  if (/apiVersion:\s*gateway\.networking\.k8s\.io\/(?:v1|v1beta1)\b/i.test(text)
+    && /kind:\s*(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)\b/i.test(text)) return true;
   return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text);
 }
 
@@ -67,6 +69,7 @@ function createClient(context: ExtensionContext): LanguageClient {
       { scheme: 'file', pattern: '**/docker-compose*.yml' }, { scheme: 'file', pattern: '**/docker-compose*.yaml' },
       { scheme: 'file', pattern: '**/compose*.yml' }, { scheme: 'file', pattern: '**/compose*.yaml' },
       { scheme: 'file', language: 'yaml' }, { scheme: 'untitled', language: 'yaml' },
+      { scheme: 'file', language: 'helm' }, { scheme: 'untitled', language: 'helm' },
       { scheme: 'file', language: 'toml' }, { scheme: 'untitled', language: 'toml' },
     ],
     outputChannelName: 'Traefik Config (GMM)',

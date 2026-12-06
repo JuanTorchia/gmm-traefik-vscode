@@ -17,10 +17,13 @@ import { certificateHover, certificateLenses } from './certificates';
 import { AnalyzedDocument, DEFAULT_SETTINGS } from './model';
 import { collectWorkspaceDefinitions, provideCompletions, provideHover, provideSymbols } from './providers';
 import { validateDocument } from './validator';
+import { GatewayDocument, isGatewayYaml, provideGatewayCompletions, provideGatewayHover, scanGatewayDocument, validateGatewayDocument } from './gateway';
+import { loadGatewayWorkspace } from './gateway/workspace';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
 const analyzed = new Map<string, AnalyzedDocument>();
+const gatewayDocuments = new Map<string, GatewayDocument>();
 let settings = DEFAULT_SETTINGS;
 let hasConfiguration = false;
 let workspaceRoots: string[] = [];
@@ -41,6 +44,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
 
 connection.onInitialized(() => {
   if (hasConfiguration) void connection.client.register(DidChangeConfigurationNotification.type, undefined);
+  for (const gateway of loadGatewayWorkspace(workspaceRoots)) gatewayDocuments.set(gateway.uri, gateway);
   void refreshSettings().then(revalidateAll);
 });
 
@@ -49,17 +53,23 @@ documents.onDidOpen((event) => refresh(event.document));
 documents.onDidChangeContent((event) => refresh(event.document));
 documents.onDidClose((event) => {
   analyzed.delete(event.document.uri);
+  gatewayDocuments.delete(event.document.uri);
   void connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
   revalidateAll();
 });
 
 connection.onCompletion((params): CompletionItem[] => {
   const document = documents.get(params.textDocument.uri);
+  const gateway = gatewayDocuments.get(params.textDocument.uri);
+  if (document && gateway) return settings.completion ? provideGatewayCompletions(gateway, document, params.position) : [];
   const state = analyzed.get(params.textDocument.uri);
   return document && state ? provideCompletions(state, document, params.position, settings) : [];
 });
 
 connection.onHover((params): Hover | null => {
+  const document = documents.get(params.textDocument.uri);
+  const gateway = gatewayDocuments.get(params.textDocument.uri);
+  if (document && gateway) return provideGatewayHover(gateway, document, params.position);
   const state = analyzed.get(params.textDocument.uri);
   if (!state) return null;
   return certificateHover(state, params.position, workspaceRoots) ?? provideHover(state, params.position, settings) ?? null;
@@ -76,7 +86,13 @@ connection.onCodeLens((params): CodeLens[] => {
 });
 
 function refresh(document: TextDocument): void {
-  analyzed.set(document.uri, analyzeDocument(document));
+  if (isGatewayYaml(document.getText())) {
+    analyzed.delete(document.uri);
+    gatewayDocuments.set(document.uri, scanGatewayDocument(document));
+  } else {
+    gatewayDocuments.delete(document.uri);
+    analyzed.set(document.uri, analyzeDocument(document));
+  }
   revalidateAll();
 }
 
@@ -84,6 +100,9 @@ function revalidateAll(): void {
   const definitions = collectWorkspaceDefinitions(analyzed.values());
   for (const state of analyzed.values()) {
     void connection.sendDiagnostics({ uri: state.uri, diagnostics: validateDocument(state, settings, definitions, workspaceRoots) });
+  }
+  for (const state of gatewayDocuments.values()) {
+    if (documents.get(state.uri)) void connection.sendDiagnostics({ uri: state.uri, diagnostics: settings.validate ? validateGatewayDocument(state, gatewayDocuments.values()) : [] });
   }
 }
 

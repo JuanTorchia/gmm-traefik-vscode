@@ -19,6 +19,7 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 - Dynamic file-provider YAML and TOML: HTTP, TCP and UDP routers, services, middlewares and TLS.
 - Case-insensitive `traefik.*` Docker, Compose and Swarm labels inside Compose YAML.
 - Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs (focused validation and outline).
+- Kubernetes Gateway API v1/v1beta1 `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` resources.
 - Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation.
 
 The extension deliberately does not register a replacement YAML language. Ordinary YAML and Compose files without Traefik labels get no diagnostics, completion, hover or outline entries.
@@ -35,6 +36,7 @@ The extension deliberately does not register a replacement YAML language. Ordina
 - Routers without a rule or service, and duplicate routers.
 - Conservative security lint: dashboard/API on the insecure entryPoint, dashboard routers without authentication, HTTP entryPoints without an HTTPS redirect.
 - TLS lint: TLS 1.0/1.1, weak cipher suites and `insecureSkipVerify`.
+- Gateway API workspace checks for missing Gateways/listeners, listener hostname intersection, missing Services/ports, cross-namespace references without a `ReferenceGrant`, filter configuration, terminating TLS listeners without certificates and duplicate route matches.
 
 Every rule can be disabled independently in Settings.
 
@@ -43,6 +45,8 @@ Every rule can be disabled independently in Settings.
 ![Completion](docs/images/completion.png)
 
 Context-aware completion for static options, routers, services, middlewares and TLS, with hover links to the official Traefik reference of the selected version.
+
+Gateway API manifests use a reproducible catalog generated from the official v1.7.0 CRDs (`npm run gateway:generate`) for schema-aware completion and hover.
 
 ![Hover](docs/images/hover.png)
 

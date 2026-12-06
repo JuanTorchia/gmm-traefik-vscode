@@ -1,8 +1,8 @@
 {
   "name": "gmm-traefik-vscode",
   "displayName": "Traefik Config (GMM)",
-  "description": "Traefik v2.11 and v3 configuration intelligence for static files, file-provider routing, Docker/Compose labels and Kubernetes CRDs.",
-  "version": "0.1.0",
+  "description": "Traefik v2.11/v3 configuration intelligence for files, Docker/Compose labels, Traefik CRDs and Kubernetes Gateway API.",
+  "version": "0.2.0",
   "publisher": "gmm",
   "author": { "name": "Juan Torchia" },
   "license": "MIT",
@@ -14,9 +14,9 @@
   "galleryBanner": { "color": "#181824", "theme": "dark" },
   "engines": { "vscode": "^1.110.0", "node": ">=24.0.0" },
   "categories": ["Programming Languages", "Linters", "Snippets"],
-  "keywords": ["traefik", "docker", "compose", "swarm", "reverse-proxy", "yaml", "toml", "kubernetes", "tls", "lsp"],
+  "keywords": ["traefik", "docker", "compose", "swarm", "reverse-proxy", "yaml", "toml", "kubernetes", "gateway-api", "tls", "lsp"],
   "main": "./client/out/extension.js",
-  "activationEvents": ["onLanguage:yaml", "onLanguage:toml", "workspaceContains:**/traefik.{yml,yaml,toml}", "workspaceContains:**/docker-compose*.yml"],
+  "activationEvents": ["onLanguage:yaml", "onLanguage:helm", "onLanguage:toml", "workspaceContains:**/traefik.{yml,yaml,toml}", "workspaceContains:**/docker-compose*.yml"],
   "contributes": {
     "configuration": {
       "title": "Traefik Config (GMM)",
@@ -55,6 +55,8 @@
     "demo:gifs": "node scripts/generate-demo-gifs.cjs",
     "catalog:generate": "node scripts/generate-catalog.cjs",
     "catalog:check": "node scripts/generate-catalog.cjs --check",
+    "gateway:generate": "node scripts/generate-gateway-api-catalog.cjs",
+    "gateway:check": "node scripts/generate-gateway-api-catalog.cjs --check",
     "package": "vsce package --no-dependencies",
     "package:check": "node scripts/check-vsix-contents.cjs"
   },
