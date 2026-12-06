@@ -20,3 +20,4 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run catalog:check
+      - run: npm run gateway:check

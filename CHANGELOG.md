@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0] - 2026-12-06
+
+- Add Gateway API v1/v1beta1 detection for `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` in YAML and Helm-style manifests.
+- Add schema-aware completion and hover from a reproducible official Gateway API v1.7.0 CRD catalog.
+- Add workspace semantic diagnostics for Gateway/listener, hostname, Service/port, `ReferenceGrant`, filter, TLS certificate and duplicate-match problems.
+- Validate the official Gateway API example manifests without semantic false positives.
+
 ## [0.1.0] - 2026-12-05
 
 - Add Traefik 2.11 and 3.8 static, file-provider and Docker/Compose/Swarm label intelligence.
