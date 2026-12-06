@@ -4,7 +4,7 @@ const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const globals = require('globals');
 
 module.exports = [
-  { ignores: ['**/out/**', '**/coverage/**', '**/node_modules/**'] },
+  { ignores: ['**/out/**', '**/coverage/**', '**/node_modules/**', '**/.vscode-test/**'] },
   js.configs.recommended,
   {
     files: ['**/*.ts'],

@@ -25,7 +25,7 @@ export function loadGatewayWorkspace(roots: readonly string[]): GatewayDocument[
       else if (entry.isFile() && /(?:\.ya?ml|\.ya?ml\.tpl|\.tpl)$/i.test(entry.name)) {
         visited += 1;
         const text = readSmallFile(absolute);
-        if (text === undefined || (!text.includes('gateway.networking.k8s.io/') && !/\bkind\s*:\s*Service\b/.test(text))) continue;
+        if (text === undefined || (!/^[ \t]*apiVersion[ \t]*:[ \t]*["']?gateway\.networking\.k8s\.io\/(?:v1|v1beta1)["']?[ \t]*$/m.test(text) && !/^[ \t]*kind[ \t]*:[ \t]*["']?Service["']?[ \t]*$/m.test(text))) continue;
         const document = TextDocument.create(pathToFileURL(absolute).toString(), 'yaml', 0, text);
         const scanned = scanGatewayDocument(document);
         if (scanned.resources.length > 0) result.push(scanned);
@@ -37,11 +37,14 @@ export function loadGatewayWorkspace(roots: readonly string[]): GatewayDocument[
 }
 
 function readSmallFile(file: string): string | undefined {
+  let descriptor: number | undefined;
   try {
-    const stat = fs.statSync(file);
-    return stat.size <= MAX_BYTES ? fs.readFileSync(file, 'utf8') : undefined;
+    descriptor = fs.openSync(file, 'r');
+    return fs.fstatSync(descriptor).size <= MAX_BYTES ? fs.readFileSync(descriptor, 'utf8') : undefined;
   } catch {
     return undefined;
+  } finally {
+    if (descriptor !== undefined) fs.closeSync(descriptor);
   }
 }
 
