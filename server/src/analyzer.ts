@@ -4,7 +4,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseDocument, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
-const TRAEFIK_KINDS = /\bkind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/i;
+const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
 
 export function analyzeDocument(document: TextDocument): AnalyzedDocument {
   const text = document.getText();
@@ -22,7 +22,7 @@ export function classifyDocument(fileName: string, text: string): DocumentKind {
   const base = path.basename(fileName).toLowerCase();
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return 'static';
   if (/^(?:docker-)?compose[^/]*\.ya?ml$/.test(base)) return /(?:^|["'\s-])traefik\./im.test(text) ? 'compose' : 'none';
-  if (/\bapiVersion:\s*traefik\.io\//i.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
+  if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
   if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares)\./i.test(text)) return 'dynamic';
   if (/^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text)) return 'dynamic';
   return 'none';
@@ -153,15 +153,14 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
 
 function analyzeKubernetes(document: TextDocument, fileName: string): AnalyzedDocument {
   const analyzed = analyzeYaml(document, fileName, 'kubernetes');
-  const text = document.getText();
-  const kind = /\bkind:\s*([A-Za-z]+)/i.exec(text)?.[1] ?? 'Traefik resource';
-  const name = /\bmetadata:\s*\n(?:\s+.*\n)*?\s+name:\s*([^\s#]+)/i.exec(text)?.[1] ?? kind;
-  const start = text.search(/\bkind:\s*/i);
+  const kindProperty = analyzed.properties.find((property) => property.path.join('.') === 'kind');
+  const kind = kindProperty?.valueText ?? 'Traefik resource';
+  const name = analyzed.properties.find((property) => property.path.join('.') === 'metadata.name')?.valueText ?? kind;
   analyzed.resources.push({
     protocol: /tcp/i.test(kind) ? 'tcp' : /udp/i.test(kind) ? 'udp' : 'http',
     type: /middleware/i.test(kind) ? 'middlewares' : 'routers',
     name,
-    range: start >= 0 ? offsetsToRange(document, start, start + kind.length + 6) : Range.create(0, 0, 0, 1),
+    range: kindProperty?.keyRange ?? Range.create(0, 0, 0, 1),
     properties: new Map(),
   });
   return analyzed;

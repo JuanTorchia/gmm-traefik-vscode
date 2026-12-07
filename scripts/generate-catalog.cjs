@@ -157,7 +157,28 @@ function dedupe(entries) {
 }
 
 function stripMarkup(value) {
-  return value.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '').trim();
+  return stripHtmlTags(value).replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '').trim();
+}
+
+function stripHtmlTags(value) {
+  let result = '';
+  let tag = '';
+  let insideTag = false;
+  for (const character of value) {
+    if (character === '<') {
+      insideTag = true;
+      tag = '';
+    } else if (insideTag && character === '>') {
+      if (/^br\s*\/?$/i.test(tag.trim())) result += ' ';
+      insideTag = false;
+      tag = '';
+    } else if (insideTag) {
+      tag += character;
+    } else if (character !== '>') {
+      result += character;
+    }
+  }
+  return result;
 }
 
 function sourceUrl(doc) {

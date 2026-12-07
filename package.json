@@ -2,7 +2,7 @@
   "name": "gmm-traefik-vscode",
   "displayName": "Traefik Config (GMM)",
   "description": "Traefik v2.11/v3 configuration intelligence for files, Docker/Compose labels, Traefik CRDs and Kubernetes Gateway API.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "gmm",
   "author": { "name": "Juan Torchia" },
   "license": "MIT",
