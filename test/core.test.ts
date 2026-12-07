@@ -33,6 +33,19 @@ describe('document detection', () => {
   it('detects only Traefik CRDs in Kubernetes YAML', () => {
     assert.equal(classifyDocument('/workspace/deploy.yml', 'apiVersion: apps/v1\nkind: Deployment\n'), 'none');
     assert.equal(classifyDocument('/workspace/route.yml', 'apiVersion: traefik.io/v1alpha1\nkind: IngressRoute\n'), 'kubernetes');
+    assert.equal(classifyDocument('/workspace/note.yml', 'note: apiVersion: traefik.io/v1alpha1\nkind: IngressRoute\n'), 'none');
+    assert.equal(classifyDocument('/workspace/note.yml', 'apiVersion: traefik.io/v1alpha1\nnote: kind: IngressRoute\n'), 'none');
+  });
+
+  it('extracts Kubernetes identity without backtracking on whitespace', { timeout: 1_000 }, () => {
+    const text = `apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+${' \n'.repeat(20)}  labels:
+    app: example
+`;
+    const state = analyze('route.yml', text);
+    assert.equal(state.resources[0]?.name, 'IngressRoute');
   });
 });
 

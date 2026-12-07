@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1] - 2026-12-07
+
+- Harden Traefik CRD detection and metadata extraction against malformed or adversarial YAML.
+- Escape certificate metadata safely in Markdown hovers.
+- Strip HTML markup from generated catalog descriptions without reconstructing nested tags.
+
 ## [0.2.0] - 2026-12-06
 
 - Add Gateway API v1/v1beta1 detection for `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` in YAML and Helm-style manifests.

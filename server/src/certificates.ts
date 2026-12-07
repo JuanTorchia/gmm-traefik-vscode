@@ -88,5 +88,5 @@ function issue(reference: CertificateReference, code: string, message: string, s
 }
 
 function escapeMarkdown(value: string): string {
-  return value.replace(/[|*_`]/g, '\\$&');
+  return value.replace(/[\\|*_`]/g, '\\$&');
 }
