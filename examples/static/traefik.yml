@@ -1,0 +1,19 @@
+# Static configuration: type `add` under entryPoints.web.http.middlewares to try completion.
+# EXPECT: sec-dashboard-insecure sec-http-no-redirect
+api:
+  dashboard: true
+  insecure: true
+
+entryPoints:
+  web:
+    address: ":80"
+  websecure:
+    address: ":443"
+
+certificatesResolvers:
+  letsencrypt:
+    acme:
+      email: ops@example.com
+      storage: /data/acme.json
+      httpChallenge:
+        entryPoint: web

@@ -2004,6 +2004,16 @@
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
+          "path": "serverstransport.ciphersuites",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
+          "path": "serverstransport.curvepreferences",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
           "path": "serverstransport.forwardingtimeouts",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
@@ -2030,6 +2040,16 @@
         },
         {
           "path": "serverstransport.maxidleconnsperhost",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
+          "path": "serverstransport.maxversion",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
+          "path": "serverstransport.minversion",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
@@ -3256,6 +3276,16 @@
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
         {
+          "path": "http.serverstransports._name_.ciphersuites",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.curvepreferences",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
           "path": "http.serverstransports._name_.disablehttp2",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
@@ -3297,6 +3327,16 @@
         },
         {
           "path": "http.serverstransports._name_.maxidleconnsperhost",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.maxversion",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.minversion",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },

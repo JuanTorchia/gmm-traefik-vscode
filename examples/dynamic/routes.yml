@@ -1,0 +1,15 @@
+# File-provider routing: symbols appear in Outline and references are navigable.
+# EXPECT: traefik-undefined-middleware traefik-undefined-service
+http:
+  routers:
+    shop:
+      rule: Host(`shop.example.com`)
+      entryPoints: [websecure]
+      service: missing-service
+      middlewares: [missing-auth]
+      tls: {}
+  services:
+    shop-api:
+      loadBalancer:
+        servers:
+          - url: http://shop:8080

@@ -1,0 +1,10 @@
+# Docker label completion understands both list and map forms.
+services:
+  shop:
+    image: traefik/whoami:v1.11
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.shop.rule=Host(`shop.example.com`)
+      - traefik.http.routers.shop.entrypoints=websecure
+      - traefik.http.routers.shop.tls=true
+      - traefik.http.services.shop.loadbalancer.server.port=80
