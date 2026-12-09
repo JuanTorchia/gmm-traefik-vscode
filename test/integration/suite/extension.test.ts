@@ -3,12 +3,33 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 const FIXTURES = path.resolve(__dirname, '../../../fixtures');
+const EXAMPLES = path.resolve(__dirname, '../../../../examples');
 const EXTENSION_ID = 'gmm.gmm-traefik-vscode';
 
 async function open(relative: string): Promise<vscode.TextDocument> {
   const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(FIXTURES, relative)));
   await vscode.window.showTextDocument(doc);
   return doc;
+}
+
+async function openExample(relative: string): Promise<vscode.TextDocument> {
+  if (!vscode.workspace.workspaceFolders?.some((folder) => folder.uri.fsPath === EXAMPLES)) {
+    const added = vscode.workspace.updateWorkspaceFolders(vscode.workspace.workspaceFolders?.length ?? 0, 0, { uri: vscode.Uri.file(EXAMPLES), name: 'documented-examples' });
+    assert.ok(added, 'could not add examples as a workspace folder');
+    await waitFor(
+      () => vscode.workspace.workspaceFolders,
+      (folders) => Boolean(folders?.some((folder) => folder.uri.fsPath === EXAMPLES))
+    );
+  }
+  const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(EXAMPLES, relative)));
+  await vscode.window.showTextDocument(doc);
+  return doc;
+}
+
+function expectedDiagnostics(text: string): string[] {
+  return [...text.matchAll(/# EXPECT:\s*([^\n]+)/g)]
+    .flatMap((match) => match[1].trim().split(/\s+/))
+    .sort();
 }
 
 async function waitFor<T>(probe: () => T | PromiseLike<T>, done: (value: T) => boolean, timeoutMs = 20000): Promise<T> {
@@ -76,4 +97,24 @@ suite('traefik extension', () => {
     );
     assert.ok(completions.items.some((item) => item.label === 'parentRefs'));
   });
+
+  for (const relative of [
+    'static/traefik.yml',
+    'dynamic/routes.yml',
+    'compose/docker-compose.yml',
+    'kubernetes/ingressroute.yml',
+    'gateway-api/gateway.yml',
+    'certificates/routes.yml',
+  ]) {
+    test(`opens documented example ${relative} and reports its declared diagnostics`, async () => {
+      const doc = await openExample(relative);
+      const expected = expectedDiagnostics(doc.getText());
+      const diagnostics = await waitFor(
+        () => vscode.languages.getDiagnostics(doc.uri),
+        (items) => expected.every((code) => items.some((item) => String(item.code) === code)),
+        30000
+      );
+      assert.deepStrictEqual(diagnostics.map((item) => String(item.code)).sort(), expected);
+    });
+  }
 });

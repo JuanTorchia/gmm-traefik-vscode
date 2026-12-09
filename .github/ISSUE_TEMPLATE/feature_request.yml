@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose an improvement grounded in a real Traefik workflow
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What configuration task is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Realistic sanitized example
+      description: Show the relevant configuration and Traefik version.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired editor behavior
+      description: Describe the diagnostic, completion, hover, navigation, or outline behavior you expect.
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to help test or implement this improvement.

@@ -1,0 +1,7 @@
+# Hover certFile for subject, issuer, validity, SANs and fingerprint.
+# The deliberately invalid demo key shows the mismatch diagnostic without shipping key material.
+# EXPECT: tls-certificate-key-mismatch
+tls:
+  certificates:
+    - certFile: certs/example.pem
+      keyFile: certs/example.key

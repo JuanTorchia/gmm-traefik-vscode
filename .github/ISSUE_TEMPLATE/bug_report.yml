@@ -1,0 +1,64 @@
+name: Bug report
+description: Report a reproducible problem in the extension
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for helping improve Traefik Config (GMM). Remove secrets before attaching configuration.
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension version
+      placeholder: 0.2.3
+    validations:
+      required: true
+  - type: input
+    id: vscode-version
+    attributes:
+      label: Editor and version
+      description: Include VS Code, VSCodium, Cursor, Windsurf, or another Open VSX editor.
+      placeholder: VS Code 1.110.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Ubuntu 24.04, macOS 15, Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Configuration kind
+      options:
+        - Static configuration
+        - Dynamic file provider
+        - Docker / Compose / Swarm labels
+        - Traefik Kubernetes CRD
+        - Kubernetes Gateway API
+        - Certificates / CertView
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal sanitized configuration
+      description: Paste the smallest YAML, TOML, or Compose sample that reproduces the problem.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and expected behavior
+      description: Explain what you did, what happened, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Optional. Use Traefik Config trace output only after removing secrets.

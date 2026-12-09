@@ -1,5 +1,7 @@
 # Traefik Config (GMM) — VS Code Extension
 
+[![Version](https://img.shields.io/visual-studio-marketplace/v/gmm.gmm-traefik-vscode?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
+[![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-traefik-vscode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
 [![CI](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -12,6 +14,28 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 ![Tour: diagnostics, hover docs, completion, Docker labels and certificates](docs/images/demo.gif)
 
 ---
+
+## Install
+
+- [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode) — choose **Install** or search for **Traefik Config (GMM)** in Extensions.
+- [Open VSX Registry](https://open-vsx.org/extension/gmm/gmm-traefik-vscode) — for VSCodium, Cursor, Windsurf, Gitpod and Eclipse Theia.
+- [GMM Hub product page](https://gmmhub.net/products/traefik-vscode?utm_source=github&utm_medium=readme&utm_campaign=traefik-vscode).
+- [JetBrains sibling plugin](https://plugins.jetbrains.com/plugin/37055-traefik-config-gmm-) — for IntelliJ IDEA, WebStorm, PyCharm, GoLand and other JetBrains IDEs.
+
+Requires VS Code **1.110.0 or newer**. The extension supports Traefik **2.11** and **3.8** and runs its bundled language server with Node.js supplied by the editor.
+
+## Feature guide and examples
+
+| Feature | Try it in | Expected result |
+| --- | --- | --- |
+| Static diagnostics, hover and completion | [`examples/static/traefik.yml`](examples/static/traefik.yml) | Detects the intentionally exposed dashboard and explains official keys. |
+| Dynamic routers, references, outline and navigation | [`examples/dynamic/routes.yml`](examples/dynamic/routes.yml) | Lists router/service symbols and reports two unresolved references. |
+| Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment. |
+| Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Understands multi-document middleware and `IngressRoute` manifests. |
+| Kubernetes Gateway API | [`examples/gateway-api/gateway.yml`](examples/gateway-api/gateway.yml) | Provides schema completion and flags the missing TLS certificate reference. |
+| Certificate checks and CertView | [`examples/certificates/routes.yml`](examples/certificates/routes.yml) | Shows certificate metadata, expiry/key diagnostics and the CertView CodeLens. |
+
+See the [examples guide](examples/README.md) for adaptation notes. CI opens every documented example with the real extension and asserts its `# EXPECT:` diagnostics.
 
 ## Supported configuration
 
@@ -76,16 +100,43 @@ With the free [CertView](https://marketplace.visualstudio.com/items?itemName=gmm
 
 ## Settings
 
+<!-- settings:start -->
 | Setting | Default | Description |
 | --- | --- | --- |
-| `traefik.version` | `3.8` | Traefik reference version (`2.11` or `3.8`) used for validation and completion. |
+| `traefik.version` | `"3.8"` | Traefik reference version used for validation and completion. |
 | `traefik.validate.enable` | `true` | Enable Traefik diagnostics. |
-| `traefik.completion.enable` | `true` | Enable context-aware completion. |
+| `traefik.completion.enable` | `true` | Enable context-aware Traefik completion. |
 | `traefik.tls.lint.enable` | `true` | Check TLS options against conservative Mozilla-compatible guidance. |
 | `traefik.security.lint.enable` | `true` | Report exposed dashboard/API and clearly unsafe HTTP/TLS configurations. |
 | `traefik.certificates.diagnostics` | `true` | Inspect file-provider certificates for expiry and key mismatches. |
-| `traefik.certificates.expiryWarningDays` | `30` | Days before expiry that trigger a warning. |
+| `traefik.certificates.expiryWarningDays` | `30` | Days before certificate expiry that trigger a warning. |
 | `traefik.certView.codeLens` | `true` | Show Open in CertView above file certificate entries. |
+| `traefik.trace.server` | `"off"` | Trace language-server messages for troubleshooting. |
+<!-- settings:end -->
+
+This table is generated from [`package.json`](package.json); `npm run docs:settings:check` prevents drift.
+
+## FAQ and troubleshooting
+
+### Why is an ordinary YAML file ignored?
+
+The extension activates only when content is recognizably Traefik configuration. This avoids competing with the YAML extension on unrelated files. Use a conventional `traefik.yml`, Compose file with `traefik.*` labels, Traefik CRD, or Gateway API resource.
+
+### Why does a reference look unresolved?
+
+Open the folder that contains all related static, dynamic and deployment files, not a single file. Provider-qualified references such as `api@internal` are supported; remote providers that are not present locally cannot be indexed.
+
+### Completion or diagnostics did not refresh
+
+Run **Traefik: Restart Language Server**, confirm `traefik.validate.enable` and `traefik.completion.enable`, and check the selected `traefik.version`. For detailed logs temporarily set `traefik.trace.server` to `messages` or `verbose` and remove secrets before sharing output.
+
+### Why is certificate metadata missing?
+
+Certificate paths must resolve inside the open workspace. Confirm the PEM and key exist and enable `traefik.certificates.diagnostics`. Install [CertView](https://marketplace.visualstudio.com/items?itemName=gmm.certview) for the CodeLens hand-off.
+
+### Which editors are supported?
+
+VS Code 1.110.0+ is tested at the minimum and latest stable versions. Open VSX editors are supported through the same VSIX; report the exact editor/version with compatibility bugs. JetBrains users should install the [sibling plugin](https://plugins.jetbrains.com/plugin/37055-traefik-config-gmm-).
 
 ## Privacy and trust
 
@@ -110,6 +161,8 @@ npm run package:check
 ```
 
 The repository uses one root `node_modules` tree; the client and server are bundled for distribution. README screenshots come from `docs/demo` with `npm run demo:capture` and `npm run demo:gifs` (see [docs/release.md](docs/release.md)).
+
+See [CONTRIBUTING](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), [Security Policy](SECURITY.md), [Support guide](SUPPORT.md), and [changelog](CHANGELOG.md). Questions belong in [GitHub Discussions](https://github.com/JuanTorchia/gmm-traefik-vscode/discussions).
 
 ## Support
 

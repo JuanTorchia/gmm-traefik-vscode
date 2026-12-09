@@ -1,0 +1,9 @@
+{
+  "folders": [
+    { "name": "fixtures", "path": "../fixtures" },
+    { "name": "documented-examples", "path": "../../examples" }
+  ],
+  "settings": {
+    "git.enabled": false
+  }
+}

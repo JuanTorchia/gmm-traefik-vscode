@@ -1,0 +1,14 @@
+# Gateway API schema completion is generated from the official v1.7.0 CRDs.
+# EXPECT: gateway-tls-certificate-required
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: edge
+  namespace: shop
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: https
+      hostname: "*.example.com"
+      protocol: HTTPS
+      port: 443

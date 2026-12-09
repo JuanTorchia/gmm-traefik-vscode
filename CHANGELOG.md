@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.3] - 2026-12-09
+
+- Add realistic, commented examples for static, dynamic, Compose, Traefik CRD, Gateway API and certificate workflows, opened and asserted by integration tests.
+- Add multichannel installation, compatibility, generated settings, troubleshooting and feature-to-example guidance.
+- Add structured issue forms, contribution guidance, a code of conduct and Discussions-based support.
+
 ## [0.2.2] - 2026-12-09
 
 - Accept valid multi-document Kubernetes YAML and file-provider Go templates without syntax errors.
