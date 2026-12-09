@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.2] - 2026-12-09
+
+- Accept valid multi-document Kubernetes YAML and file-provider Go templates without syntax errors.
+- Validate a pinned 126-file upstream Traefik corpus in CI, including static, dynamic, Compose, Kubernetes CRD and Gateway API configurations.
+- Cover the minimum and latest supported VS Code releases and a generated configuration larger than 5,000 lines.
+
 ## [0.2.1] - 2026-12-07
 
 - Harden Traefik CRD detection and metadata extraction against malformed or adversarial YAML.

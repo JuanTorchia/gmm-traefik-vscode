@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseDocument, Scalar, YAMLMap, YAMLSeq } from 'yaml';
+import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, YAMLMap, YAMLSeq } from 'yaml';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
@@ -30,11 +30,20 @@ export function classifyDocument(fileName: string, text: string): DocumentKind {
 
 function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKind): AnalyzedDocument {
   const text = document.getText();
-  const parsed = parseDocument(text, { keepSourceTokens: true, uniqueKeys: false });
-  const syntaxDiagnostics = parsed.errors.map((error) => diagnosticAtOffsets(document, error.pos[0], error.pos[1], error.message, 'traefik-syntax'));
+  const parsed = parseAllDocuments(maskGoTemplates(text), { keepSourceTokens: true, uniqueKeys: false });
+  const syntaxDiagnostics = parsed.flatMap((yamlDocument) => yamlDocument.errors.map((error) => diagnosticAtOffsets(document, error.pos[0], error.pos[1], error.message, 'traefik-syntax')));
   const properties: Property[] = [];
-  if (isMap(parsed.contents)) walkYamlMap(parsed.contents, [], [], document, properties);
+  for (const yamlDocument of parsed) {
+    if (isMap(yamlDocument.contents)) walkYamlMap(yamlDocument.contents, [], [], document, properties);
+  }
   return finish(document.uri, fileName, text, kind, properties, syntaxDiagnostics);
+}
+
+function maskGoTemplates(text: string): string {
+  return text.split(/(?<=\n)/).map((line) => {
+    if (/^\s*{{.*}}\s*$/.test(line.trimEnd())) return line.replace(/[^\r\n]/g, ' ');
+    return line.replace(/{{[^}\n]*}}/g, (template) => 'template'.padEnd(template.length, '_'));
+  }).join('');
 }
 
 function walkYamlMap(

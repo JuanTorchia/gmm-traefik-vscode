@@ -81,6 +81,48 @@ describe('Traefik validation', () => {
     assert.deepEqual(codes, []);
   });
 
+  it('accepts valid multi-document Kubernetes YAML', () => {
+    const state = analyze('route.yml', `apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: headers
+spec:
+  headers:
+    frameDeny: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: app
+spec:
+  routes:
+    - match: Host(\`example.com\`)
+      services:
+        - name: app
+          port: 80
+`);
+    assert.deepEqual(state.syntaxDiagnostics, []);
+    assert.ok(state.properties.some((property) => property.path.join('.') === 'metadata.name' && property.valueText === 'app'));
+  });
+
+  it('accepts file-provider Go templates', () => {
+    const state = analyze('dynamic.yml', `http:
+  routers:
+  {{ range $index, $value := until 2 }}
+    router{{ $value }}:
+      rule: Host(\`example.com\`)
+      service: app
+  {{ end }}
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
+`);
+    assert.deepEqual(state.syntaxDiagnostics, []);
+    assert.ok(state.resources.some((resource) => resource.name.startsWith('routertemplate')));
+  });
+
   it('reports missing router fields and undefined references', () => {
     const diagnostics = validate('dynamic.yml', `http:
   routers:
