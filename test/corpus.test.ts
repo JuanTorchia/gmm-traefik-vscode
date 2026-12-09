@@ -19,7 +19,7 @@ function filesBelow(directory: string): string[] {
 }
 
 function virtualName(file: string): string {
-  const relative = path.relative(corpusRoot, file);
+  const relative = path.relative(corpusRoot, file).split(path.sep).join('/');
   if (relative === 'traefik.sample.yml' || relative.includes('static-configuration')) return 'traefik.yml';
   if (relative.includes('/compose/') || /docker-compose[^/]*\.ya?ml$/i.test(relative)) return 'docker-compose.yml';
   if (relative.includes('provider/file/') || relative.includes('dynamic-configuration/file.yaml')) return 'dynamic.yml';
