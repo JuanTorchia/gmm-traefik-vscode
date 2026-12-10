@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0] - 2026-12-10
+
+- Generate the Traefik 3.8 middleware catalog from the official HTTP and TCP middleware reference pages, so every option gets completion, hover and unknown-key validation in file-provider YAML/TOML and Docker labels (for example `basicAuth.userz` or `forwardAuth.adress`).
+- Cover options added in Traefik 3.7 and 3.8, such as `forwardAuth.maxResponseBodySize`, `retry.status`, `buffering.disableRequestBuffer` and the `tap` middleware, and keep deprecated options such as `ipWhiteList` valid.
+- Add completion, hover and validation for `Middleware` and `MiddlewareTCP` CRD fields, generated from the official CRD schemas.
+- Complete keys with their documented casing (`maxResponseBodySize` instead of `maxresponsebodysize`).
+- Validate Traefik 2.11 middleware options and labels against the 2.11 reference instead of accepting any option.
+
 ## [0.2.3] - 2026-12-09
 
 - Add realistic, commented examples for static, dynamic, Compose, Traefik CRD, Gateway API and certificate workflows, opened and asserted by integration tests.

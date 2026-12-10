@@ -1,0 +1,10 @@
+http:
+  middlewares:
+    auth:
+      basicAuth:
+        userz:
+          - "admin:$apr1$H6uskkkW$IgXLP6ewTrSuBkTrqE8wj/"
+    sso:
+      forwardAuth:
+        adress: "https://auth.example.com/verify"
+        trustForwardHeader: true

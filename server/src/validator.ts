@@ -1,5 +1,5 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { getEntries, isKnownPath, normalizeCatalogPath } from './catalog';
+import { crdCatalogPath, getEntries, isKnownPath, normalizeCatalogPath } from './catalog';
 import { AnalyzedDocument, Property, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 
@@ -26,7 +26,7 @@ export function validateDocument(
 }
 
 function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
-  if (document.kind === 'kubernetes') return [];
+  if (document.kind === 'kubernetes') return validateCrdCatalog(document, settings);
   const kind = document.kind === 'compose' ? 'labels' : document.kind;
   if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels') return [];
   const selected = getEntries(settings.version, kind);
@@ -46,6 +46,23 @@ function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): 
       message: wrongVersion
         ? `“${property.displayPath.at(-1)}” belongs to Traefik ${otherVersion}, but validation targets ${settings.version}.`
         : `Unknown Traefik ${kind === 'labels' ? 'label' : 'key'} “${property.displayPath.join('.')}”.`,
+    });
+  }
+  return diagnostics;
+}
+
+function validateCrdCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
+  const entries = getEntries(settings.version, 'crd');
+  const diagnostics: Diagnostic[] = [];
+  for (const property of document.properties) {
+    const catalogPath = crdCatalogPath(property.resourceKind, property.path);
+    if (!catalogPath || isKnownPath(entries, catalogPath)) continue;
+    diagnostics.push({
+      range: property.keyRange,
+      severity: DiagnosticSeverity.Warning,
+      source: 'Traefik',
+      code: 'traefik-unknown-key',
+      message: `Unknown ${property.resourceKind} field “${property.displayPath.join('.')}”.`,
     });
   }
   return diagnostics;

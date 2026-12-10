@@ -1,0 +1,9 @@
+services:
+  whoami:
+    image: traefik/whoami
+    labels:
+      - traefik.http.routers.whoami.rule=Host(`whoami.example.com`)
+      - traefik.http.routers.whoami.middlewares=auth,sso
+      - traefik.http.middlewares.auth.basicauth.userz=admin:$$apr1$$H6uskkkW$$IgXLP6ewTrSuBkTrqE8wj/
+      - traefik.http.middlewares.sso.forwardauth.adress=https://auth.example.com/verify
+      - traefik.tcp.middlewares.limit.inflightconn.amout=10
