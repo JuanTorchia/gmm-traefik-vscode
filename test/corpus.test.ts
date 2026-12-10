@@ -65,7 +65,7 @@ describe('upstream Traefik corpus', () => {
       middlewareFields += state.properties.filter((property) => /middleware/i.test(property.resourceKind ?? '') || property.path.includes('middlewares')).length;
       for (const diagnostic of validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/corpus'])) {
         if (diagnostic.code !== 'traefik-unknown-key' && diagnostic.code !== 'traefik-wrong-version') continue;
-        findings.push(`${path.relative(corpusRoot, file)}: ${diagnostic.message}`);
+        findings.push(`${path.relative(corpusRoot, file).split(path.sep).join('/')}: ${diagnostic.message}`);
       }
     }
     assert.ok(middlewareFields > 300, `Only ${middlewareFields} middleware fields in the corpus`);
