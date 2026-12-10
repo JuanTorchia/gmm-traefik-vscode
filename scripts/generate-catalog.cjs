@@ -4,12 +4,18 @@ const { parseDocument, isMap, isSeq, isPair, isScalar } = require('yaml');
 
 const ROOT = path.resolve(__dirname, '..');
 const TARGET = path.join(ROOT, 'server/src/data/catalog.json');
+const CRD_SCHEMAS = {
+  middleware: 'docs/content/reference/dynamic-configuration/traefik.io_middlewares.yaml',
+  middlewaretcp: 'docs/content/reference/dynamic-configuration/traefik.io_middlewaretcps.yaml',
+};
+const CRD_SOURCE = 'https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/';
 const versions = {
   '2.11': {
     tag: 'v2.11',
     staticYaml: 'docs/content/reference/static-configuration/file.yaml',
     dynamicYaml: 'docs/content/reference/dynamic-configuration/file.yaml',
     labelDocs: ['docs/content/providers/docker.md', 'docs/content/routing/providers/docker.md'],
+    crdSchemas: CRD_SCHEMAS,
   },
   '3.8': {
     tag: 'v3.8',
@@ -26,12 +32,17 @@ const versions = {
       'docs/content/reference/routing-configuration/udp/service.md',
     ],
     labelDocs: ['docs/content/reference/routing-configuration/other-providers/docker.md', 'docs/content/reference/routing-configuration/other-providers/swarm.md'],
+    middlewareNav: 'docs/mkdocs.yml',
+    crdSchemas: CRD_SCHEMAS,
   },
 };
 
 async function main() {
-  const result = { generatedFrom: 'Official Traefik reference documentation', versions: {} };
+  const result = { generatedFrom: 'Official Traefik reference documentation', versions: {}, casing: {} };
+  const casing = new Map();
   for (const [version, source] of Object.entries(versions)) {
+    const schemas = await fetchCrdSchemas(source.tag, source.crdSchemas);
+    const middlewares = source.middlewareNav ? await fetchMiddlewarePages(source.tag, source.middlewareNav) : [];
     const staticEntries = source.staticYaml
       ? flattenYaml(await fetchRaw(source.tag, source.staticYaml), 'static', source.staticYaml)
       : extractTables(await fetchMany(source.tag, source.staticDocs), 'static');
@@ -39,12 +50,23 @@ async function main() {
       ? flattenYaml(await fetchRaw(source.tag, source.dynamicYaml), 'dynamic', source.dynamicYaml)
       : extractTables(await fetchMany(source.tag, source.dynamicDocs), 'dynamic');
     const labels = extractTables(await fetchMany(source.tag, source.labelDocs), 'labels');
+    const documented = normalizeMapFields(
+      dedupe([...middlewares.flatMap((page) => extractMiddlewareOptions(page, casing)), ...dynamicEntries.filter(isMiddlewareOption)]),
+      schemas,
+    );
+    const middlewareEntries = dedupe([...documented, ...schemaOnlyOptions(documented, schemas)]);
+    const dynamic = dedupe([...dynamicEntries.filter((entry) => !isMiddlewareOption(entry)), ...middlewareEntries]);
     result.versions[version] = {
       static: addParents(staticEntries),
-      dynamic: addParents(dynamicEntries),
-      labels: addParents(labels.filter((entry) => entry.path.startsWith('traefik.'))),
+      dynamic: addParents(dynamic),
+      labels: addParents(dedupe([
+        ...labels.filter((entry) => entry.path.startsWith('traefik.')),
+        ...middlewareEntries.map((entry) => ({ ...entry, path: `traefik.${entry.path}` })),
+      ])),
+      crd: addParents(Object.entries(schemas).flatMap(([kind, schema]) => crdEntries(kind, schema, casing))),
     };
   }
+  result.casing = Object.fromEntries([...casing].sort(([a], [b]) => a.localeCompare(b)));
   const rendered = `${JSON.stringify(result, null, 2)}\n`;
   if (process.argv.includes('--check')) {
     if (!fs.existsSync(TARGET) || fs.readFileSync(TARGET, 'utf8') !== rendered) {
@@ -69,6 +91,160 @@ async function fetchRaw(tag, doc) {
   return response.text();
 }
 
+async function fetchMiddlewarePages(tag, nav) {
+  const pages = [...(await fetchRaw(tag, nav)).matchAll(/^.*'(reference\/routing-configuration\/(http|tcp)\/middlewares\/([a-z0-9-]+)\.md)'.*$/gm)]
+    // Traefik Hub middlewares are configured through the plugin section, which stays open-ended.
+    .filter((match) => match[3] !== 'overview' && !/traefik-hub/i.test(match[0]))
+    .map((match) => ({ doc: `docs/content/${match[1]}`, protocol: match[2] }));
+  const unique = [...new Map(pages.map((page) => [page.doc, page])).values()];
+  return Promise.all(unique.map(async (page) => ({ ...page, text: await fetchRaw(tag, page.doc) })));
+}
+
+async function fetchCrdSchemas(tag, schemas) {
+  const result = {};
+  for (const [kind, doc] of Object.entries(schemas)) {
+    const definition = parseDocument(await fetchRaw(tag, doc)).toJS();
+    result[kind] = definition.spec.versions[0].schema.openAPIV3Schema.properties.spec;
+  }
+  return result;
+}
+
+function extractMiddlewareOptions({ doc, protocol, text }, casing) {
+  const key = middlewareKey(text, protocol, doc);
+  if (!key) throw new Error(`No middleware example found in ${doc}`);
+  remember(casing, key);
+  const prefix = `${protocol}.middlewares._name_.${key.toLowerCase()}`;
+  const source = sourceUrl(doc);
+  const entries = [{ path: prefix, description: firstParagraph(text), source }];
+  const fields = new Set();
+  let inOptions = false;
+  let subsection;
+  let header;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^## /.test(line)) {
+      inOptions = /^## Configuration Options/i.test(line);
+      subsection = undefined;
+      continue;
+    }
+    if (/^### /.test(line)) {
+      subsection = line.replace(/^###\s+/, '').replace(/`/g, '').trim();
+      continue;
+    }
+    if (!line.startsWith('|')) {
+      header = undefined;
+      continue;
+    }
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (!header) {
+      header = cells[0];
+      continue;
+    }
+    if (!inOptions || header !== 'Field' || /^:?-+:?$/.test(cells[0])) continue;
+    const field = /`([A-Za-z][A-Za-z0-9.]*)`/.exec(cells[0])?.[1];
+    if (!field) continue;
+    const parent = subsection && fields.has(subsection.toLowerCase()) ? `${subsection}.` : '';
+    if (!parent) fields.add(field.toLowerCase());
+    `${parent}${field}`.split('.').forEach((part) => remember(casing, part));
+    entries.push({ path: `${prefix}.${parent}${field}`.toLowerCase(), description: stripMarkup(cells[1]) || 'Traefik middleware option.', source });
+  }
+  return entries;
+}
+
+function middlewareKey(text, protocol, doc) {
+  const page = path.basename(doc, '.md').replace(/-/g, '');
+  const keys = [];
+  for (const block of text.matchAll(/```ya?ml[^\n]*\n([\s\S]*?)```/g)) {
+    const parsed = parseDocument(block[1]);
+    if (parsed.errors.length) continue;
+    const middlewares = parsed.toJS()?.[protocol]?.middlewares;
+    keys.push(...Object.values(middlewares ?? {}).flatMap((definition) => Object.keys(definition ?? {})));
+  }
+  return keys.find((key) => key.toLowerCase() === page) ?? keys[0];
+}
+
+function firstParagraph(text) {
+  const body = text.replace(/^---[\s\S]*?---\s*/, '');
+  return stripMarkup(body.split(/\n\s*\n/).find((paragraph) => paragraph.trim() && !paragraph.trim().startsWith('#')) ?? '') || 'Traefik middleware.';
+}
+
+function isMiddlewareOption(entry) {
+  return /^(?:http|tcp)\.middlewares\._name_\.[^.]+/.test(entry.path);
+}
+
+// The CRD schemas are generated from the same Go structs as the file provider, so they tell
+// which options are free-form maps (custom headers, status rewrites) and which are plugin bags.
+function normalizeMapFields(entries, schemas) {
+  const openPaths = [];
+  for (const [kind, schema] of Object.entries(schemas)) {
+    const protocol = kind === 'middlewaretcp' ? 'tcp' : 'http';
+    for (const [path, node] of schemaNodes(schema, [])) {
+      if (node.additionalProperties || node['x-kubernetes-preserve-unknown-fields']) openPaths.push(`${protocol}.middlewares._name_.${path.join('.')}`.toLowerCase());
+    }
+  }
+  return dedupe(entries.map((entry) => {
+    const open = openPaths.find((path) => entry.path.startsWith(`${path}.`));
+    if (!open) return entry;
+    const rest = entry.path.slice(open.length + 1).split('.');
+    return { ...entry, path: `${open}.${rest.length === 1 ? '_name_' : `_name_.${rest.slice(1).join('.')}`}` };
+  }).flatMap((entry) => (openPaths.includes(entry.path) ? [entry, { ...entry, path: `${entry.path}._name_` }] : [entry])));
+}
+
+// Deprecated options (sslRedirect, ipWhiteList, ...) are still accepted but no longer documented.
+// Keep them from the CRD schema, except Kubernetes-only fields: secret references and the
+// object forms of options that the file provider takes as plain strings.
+function schemaOnlyOptions(documented, schemas) {
+  const known = new Set(documented.map((entry) => entry.path));
+  const leaves = new Set(documented.filter((entry) => entry.path.split('.').length > 4 && !documented.some((other) => other.path.startsWith(`${entry.path}.`))).map((entry) => entry.path));
+  const result = [];
+  for (const [kind, schema] of Object.entries(schemas)) {
+    const protocol = kind === 'middlewaretcp' ? 'tcp' : 'http';
+    for (const entry of crdEntries(kind, schema, new Map())) {
+      const relative = entry.path.split('.').slice(2);
+      if (!relative.length || relative.includes('**') || relative.at(-1).endsWith('secret')) continue;
+      const path = `${protocol}.middlewares._name_.${relative.join('.')}`;
+      const parts = path.split('.');
+      if (known.has(path) || parts.some((_, index) => index < parts.length - 1 && leaves.has(parts.slice(0, index + 1).join('.')))) continue;
+      result.push({ ...entry, path });
+    }
+  }
+  return result;
+}
+
+function crdEntries(kind, schema, casing) {
+  const entries = [{ path: `${kind}.spec`, description: schema.description ?? 'Middleware specification.', source: CRD_SOURCE }];
+  for (const [path, node] of schemaNodes(schema, [])) {
+    path.filter((part) => part !== '_index_').forEach((part) => remember(casing, part));
+    const full = `${kind}.spec.${path.join('.')}`.toLowerCase();
+    const description = crdDescription(node.description);
+    entries.push({ path: full, description, source: CRD_SOURCE });
+    if (node['x-kubernetes-preserve-unknown-fields']) entries.push({ path: `${full}.**`, description, source: CRD_SOURCE });
+    else if (node.additionalProperties) {
+      entries.push({ path: `${full}._name_`, description, source: CRD_SOURCE });
+      if (!['string', 'integer', 'number', 'boolean'].includes(node.additionalProperties.type)) entries.push({ path: `${full}._name_.**`, description, source: CRD_SOURCE });
+    }
+  }
+  return entries;
+}
+
+function* schemaNodes(node, path) {
+  for (const [key, child] of Object.entries(node.properties ?? {})) {
+    yield [[...path, key], child];
+    yield* schemaNodes(child, [...path, key]);
+    if (child.type === 'array' && child.items?.type === 'object') yield* schemaNodes(child.items, [...path, key, '_index_']);
+  }
+}
+
+function crdDescription(value) {
+  if (!value) return 'Traefik middleware option.';
+  const text = value.replace(/\s+/g, ' ').trim();
+  return text.replace(/\s*More info: \S+\s*$/, '');
+}
+
+function remember(casing, value) {
+  const lower = value.toLowerCase();
+  if (lower !== value && !casing.has(lower)) casing.set(lower, value);
+}
+
 function extractTables(documents, section) {
   const entries = [];
   for (const { doc, text } of documents) {
@@ -90,7 +266,9 @@ function extractTables(documents, section) {
       }
     }
     if (section === 'dynamic') {
-      for (const block of text.matchAll(/```ya?ml[^\n]*\n([\s\S]*?)```/g)) entries.push(...flattenYaml(block[1], section, doc));
+      for (const block of text.matchAll(/```ya?ml[^\n]*\n([\s\S]*?)```/g)) {
+        if (/^(?:http|tcp|udp|tls):/m.test(block[1])) entries.push(...flattenYaml(block[1], section, doc));
+      }
     }
   }
   return dedupe(entries);

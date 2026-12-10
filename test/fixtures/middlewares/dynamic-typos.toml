@@ -1,0 +1,5 @@
+[http.middlewares.auth.basicAuth]
+  userz = ["admin:$apr1$H6uskkkW$IgXLP6ewTrSuBkTrqE8wj/"]
+
+[http.middlewares.sso.forwardAuth]
+  adress = "https://auth.example.com/verify"

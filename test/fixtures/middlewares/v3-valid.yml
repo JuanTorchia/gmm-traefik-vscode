@@ -1,0 +1,63 @@
+http:
+  middlewares:
+    auth:
+      basicAuth:
+        users:
+          - "admin:$apr1$H6uskkkW$IgXLP6ewTrSuBkTrqE8wj/"
+        realm: internal
+        removeHeader: true
+    sso:
+      forwardAuth:
+        address: "https://auth.example.com/verify"
+        maxResponseBodySize: 1048576
+        authSigninURL: "https://auth.example.com/login"
+        tls:
+          insecureSkipVerify: false
+    retries:
+      retry:
+        attempts: 3
+        status:
+          - "502-504"
+        timeout: 2s
+        disableRetryOnNetworkError: false
+    record:
+      tap:
+        request:
+          service: recorder
+          recordBody: true
+    stream:
+      buffering:
+        disableRequestBuffer: true
+    secure:
+      headers:
+        customRequestHeaders:
+          X-Script-Name: test
+        sslProxyHeaders:
+          X-Forwarded-Proto: https
+        frameDeny: true
+    legacy:
+      ipWhiteList:
+        sourceRange:
+          - 10.0.0.0/8
+    errorpages:
+      errors:
+        status:
+          - "500-599"
+        statusRewrites:
+          "404": 200
+        service: errors
+        query: "/{status}.html"
+    custom:
+      plugin:
+        my-plugin:
+          nested:
+            anything: true
+tcp:
+  middlewares:
+    limit:
+      inFlightConn:
+        amount: 10
+    allow:
+      ipAllowList:
+        sourceRange:
+          - 10.0.0.0/8

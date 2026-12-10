@@ -30,8 +30,8 @@ Requires VS Code **1.110.0 or newer**. The extension supports Traefik **2.11** a
 | --- | --- | --- |
 | Static diagnostics, hover and completion | [`examples/static/traefik.yml`](examples/static/traefik.yml) | Detects the intentionally exposed dashboard and explains official keys. |
 | Dynamic routers, references, outline and navigation | [`examples/dynamic/routes.yml`](examples/dynamic/routes.yml) | Lists router/service symbols and reports two unresolved references. |
-| Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment. |
-| Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Understands multi-document middleware and `IngressRoute` manifests. |
+| Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment, including middleware options. |
+| Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Completes and validates `Middleware` fields in multi-document manifests. |
 | Kubernetes Gateway API | [`examples/gateway-api/gateway.yml`](examples/gateway-api/gateway.yml) | Provides schema completion and flags the missing TLS certificate reference. |
 | Certificate checks and CertView | [`examples/certificates/routes.yml`](examples/certificates/routes.yml) | Shows certificate metadata, expiry/key diagnostics and the CertView CodeLens. |
 
@@ -42,9 +42,9 @@ See the [examples guide](examples/README.md) for adaptation notes. CI opens ever
 - Static `traefik.yml`, `traefik.yaml` and `traefik.toml` files.
 - Dynamic file-provider YAML and TOML: HTTP, TCP and UDP routers, services, middlewares and TLS.
 - Case-insensitive `traefik.*` Docker, Compose and Swarm labels inside Compose YAML.
-- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs (focused validation and outline).
+- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs: outline, plus completion, hover and validation of `Middleware`/`MiddlewareTCP` fields from the official CRD schemas.
 - Kubernetes Gateway API v1/v1beta1 `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` resources.
-- Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation.
+- Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation, including every HTTP and TCP middleware page of the v3 reference. A weekly CI job fails when upstream documents an option the catalog lacks.
 
 The extension deliberately does not register a replacement YAML language. Ordinary YAML and Compose files without Traefik labels get no diagnostics, completion, hover or outline entries.
 
@@ -54,7 +54,7 @@ The extension deliberately does not register a replacement YAML language. Ordina
 
 ![Diagnostics](docs/images/diagnostics.png)
 
-- Unknown keys, and keys that only exist in the other Traefik version.
+- Unknown keys, and keys that only exist in the other Traefik version, including middleware options such as a misspelled `basicAuth.userz` in YAML, TOML, labels and `Middleware` CRDs.
 - Router rule syntax checks (unbalanced expressions), including v2/v3 matcher differences such as named `HostRegexp` placeholders.
 - Undefined service, middleware, entryPoint and certificate-resolver references across the workspace (`api@internal` and other provider references are understood).
 - Routers without a rule or service, and duplicate routers.
@@ -68,7 +68,7 @@ Every rule can be disabled independently in Settings.
 
 ![Completion](docs/images/completion.png)
 
-Context-aware completion for static options, routers, services, middlewares and TLS, with hover links to the official Traefik reference of the selected version.
+Context-aware completion for static options, routers, services, middlewares (every option of each HTTP and TCP middleware, such as `forwardAuth.maxResponseBodySize` or `retry.status`) and TLS, with hover links to the official Traefik reference of the selected version.
 
 Gateway API manifests use a reproducible catalog generated from the official v1.7.0 CRDs (`npm run gateway:generate`) for schema-aware completion and hover.
 

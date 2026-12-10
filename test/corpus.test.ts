@@ -54,6 +54,25 @@ describe('upstream Traefik corpus', () => {
     assert.ok(analyzed >= 70, `Only ${analyzed} fixtures reached a Traefik analyzer`);
   });
 
+  it('raises no unknown-key warnings for dynamic, label or Middleware CRD fixtures', () => {
+    const findings: string[] = [];
+    let middlewareFields = 0;
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      if (isGatewayYaml(text)) continue;
+      const state = analyzeDocument(TextDocument.create(`file:///corpus/${encodeURIComponent(virtualName(file))}`, 'yaml', 1, text));
+      if (state.kind === 'static' || state.kind === 'none') continue;
+      middlewareFields += state.properties.filter((property) => /middleware/i.test(property.resourceKind ?? '') || property.path.includes('middlewares')).length;
+      for (const diagnostic of validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/corpus'])) {
+        if (diagnostic.code !== 'traefik-unknown-key' && diagnostic.code !== 'traefik-wrong-version') continue;
+        findings.push(`${path.relative(corpusRoot, file).split(path.sep).join('/')}: ${diagnostic.message}`);
+      }
+    }
+    assert.ok(middlewareFields > 300, `Only ${middlewareFields} middleware fields in the corpus`);
+    // Traefik's own integration test sets a bogus label on purpose.
+    assert.deepEqual(findings, ['integration/resources/compose/docker.yml: Unknown Traefik label “traefik.random.value”.']);
+  });
+
   it('analyzes and validates a file larger than 5,000 lines in under one second', { timeout: 1_000 }, () => {
     const services = Array.from({ length: 1_000 }, (_, index) => `  app${index}:\n    image: nginx\n    labels:\n      - traefik.http.routers.app${index}.rule=Host(\`app${index}.example.com\`)\n      - traefik.http.routers.app${index}.service=app${index}\n      - traefik.http.services.app${index}.loadbalancer.server.port=80`).join('\n');
     const text = `services:\n${services}\n`;

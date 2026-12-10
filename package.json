@@ -2,22 +2,59 @@
   "name": "gmm-traefik-vscode",
   "displayName": "Traefik Config (GMM)",
   "description": "Traefik v2.11/v3 configuration intelligence for files, Docker/Compose labels, Traefik CRDs and Kubernetes Gateway API.",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "publisher": "gmm",
-  "author": { "name": "Juan Torchia" },
+  "author": {
+    "name": "Juan Torchia"
+  },
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/JuanTorchia/gmm-traefik-vscode" },
-  "bugs": { "url": "https://github.com/JuanTorchia/gmm-traefik-vscode/issues" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JuanTorchia/gmm-traefik-vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/JuanTorchia/gmm-traefik-vscode/issues"
+  },
   "homepage": "https://gmmhub.net/products/traefik-vscode?utm_source=marketplace&utm_medium=extension&utm_campaign=gmm-traefik-vscode",
   "qna": "https://github.com/JuanTorchia/gmm-traefik-vscode/discussions",
-  "sponsor": { "url": "https://github.com/sponsors/JuanTorchia" },
+  "sponsor": {
+    "url": "https://github.com/sponsors/JuanTorchia"
+  },
   "icon": "images/icon.png",
-  "galleryBanner": { "color": "#181824", "theme": "dark" },
-  "engines": { "vscode": "^1.110.0", "node": ">=22.0.0" },
-  "categories": ["Programming Languages", "Linters", "Snippets"],
-  "keywords": ["traefik", "docker", "compose", "swarm", "reverse-proxy", "yaml", "toml", "kubernetes", "gateway-api", "tls", "lsp"],
+  "galleryBanner": {
+    "color": "#181824",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.110.0",
+    "node": ">=22.0.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Snippets"
+  ],
+  "keywords": [
+    "traefik",
+    "docker",
+    "compose",
+    "swarm",
+    "reverse-proxy",
+    "yaml",
+    "toml",
+    "kubernetes",
+    "gateway-api",
+    "tls",
+    "lsp"
+  ],
   "main": "./client/out/extension.js",
-  "activationEvents": ["onLanguage:yaml", "onLanguage:helm", "onLanguage:toml", "workspaceContains:**/traefik.{yml,yaml,toml}", "workspaceContains:**/docker-compose*.yml"],
+  "activationEvents": [
+    "onLanguage:yaml",
+    "onLanguage:helm",
+    "onLanguage:toml",
+    "workspaceContains:**/traefik.{yml,yaml,toml}",
+    "workspaceContains:**/docker-compose*.yml"
+  ],
   "contributes": {
     "configuration": {
       "title": "Traefik Config (GMM)",
@@ -25,22 +62,69 @@
         "traefik.version": {
           "type": "string",
           "default": "3.8",
-          "enum": ["2.11", "3.8"],
+          "enum": [
+            "2.11",
+            "3.8"
+          ],
           "markdownDescription": "Traefik reference version used for validation and completion."
         },
-        "traefik.validate.enable": { "type": "boolean", "default": true, "markdownDescription": "Enable Traefik diagnostics." },
-        "traefik.completion.enable": { "type": "boolean", "default": true, "markdownDescription": "Enable context-aware Traefik completion." },
-        "traefik.tls.lint.enable": { "type": "boolean", "default": true, "markdownDescription": "Check TLS options against conservative Mozilla-compatible guidance." },
-        "traefik.security.lint.enable": { "type": "boolean", "default": true, "markdownDescription": "Report exposed dashboard/API and clearly unsafe HTTP/TLS configurations." },
-        "traefik.certificates.diagnostics": { "type": "boolean", "default": true, "markdownDescription": "Inspect file-provider certificates for expiry and key mismatches." },
-        "traefik.certificates.expiryWarningDays": { "type": "integer", "default": 30, "minimum": 0, "markdownDescription": "Days before certificate expiry that trigger a warning." },
-        "traefik.certView.codeLens": { "type": "boolean", "default": true, "markdownDescription": "Show Open in CertView above file certificate entries." },
-        "traefik.trace.server": { "type": "string", "default": "off", "enum": ["off", "messages", "verbose"], "markdownDescription": "Trace language-server messages for troubleshooting." }
+        "traefik.validate.enable": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Enable Traefik diagnostics."
+        },
+        "traefik.completion.enable": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Enable context-aware Traefik completion."
+        },
+        "traefik.tls.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Check TLS options against conservative Mozilla-compatible guidance."
+        },
+        "traefik.security.lint.enable": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Report exposed dashboard/API and clearly unsafe HTTP/TLS configurations."
+        },
+        "traefik.certificates.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Inspect file-provider certificates for expiry and key mismatches."
+        },
+        "traefik.certificates.expiryWarningDays": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 0,
+          "markdownDescription": "Days before certificate expiry that trigger a warning."
+        },
+        "traefik.certView.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show Open in CertView above file certificate entries."
+        },
+        "traefik.trace.server": {
+          "type": "string",
+          "default": "off",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "markdownDescription": "Trace language-server messages for troubleshooting."
+        }
       }
     },
     "commands": [
-      { "command": "traefik.restartServer", "title": "Traefik: Restart Language Server" },
-      { "command": "traefik.openInCertView", "title": "Traefik: Open Certificate in CertView" }
+      {
+        "command": "traefik.restartServer",
+        "title": "Traefik: Restart Language Server"
+      },
+      {
+        "command": "traefik.openInCertView",
+        "title": "Traefik: Open Certificate in CertView"
+      }
     ]
   },
   "scripts": {

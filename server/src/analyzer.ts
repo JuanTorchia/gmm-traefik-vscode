@@ -162,6 +162,7 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
 
 function analyzeKubernetes(document: TextDocument, fileName: string): AnalyzedDocument {
   const analyzed = analyzeYaml(document, fileName, 'kubernetes');
+  tagResourceKinds(document, analyzed.properties);
   const kindProperty = analyzed.properties.find((property) => property.path.join('.') === 'kind');
   const kind = kindProperty?.valueText ?? 'Traefik resource';
   const name = analyzed.properties.find((property) => property.path.join('.') === 'metadata.name')?.valueText ?? kind;
@@ -173,6 +174,18 @@ function analyzeKubernetes(document: TextDocument, fileName: string): AnalyzedDo
     properties: new Map(),
   });
   return analyzed;
+}
+
+function tagResourceKinds(document: TextDocument, properties: Property[]): void {
+  const ranges = parseAllDocuments(maskGoTemplates(document.getText())).map((yamlDocument) => ({
+    start: yamlDocument.range[0],
+    end: yamlDocument.range[2],
+    kind: isMap(yamlDocument.contents) ? scalarString(yamlDocument.contents.get('kind', true)) : undefined,
+  }));
+  for (const property of properties) {
+    const offset = document.offsetAt(property.keyRange.start);
+    property.resourceKind = ranges.find((range) => offset >= range.start && offset < range.end)?.kind;
+  }
 }
 
 function finish(

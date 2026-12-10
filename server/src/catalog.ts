@@ -7,8 +7,11 @@ export interface CatalogEntry {
   source: string;
 }
 
+export type CatalogKind = 'static' | 'dynamic' | 'labels' | 'crd';
+
 interface GeneratedCatalog {
-  versions: Record<string, { static: CatalogEntry[]; dynamic: CatalogEntry[]; labels: CatalogEntry[] }>;
+  versions: Record<string, Record<CatalogKind, CatalogEntry[]>>;
+  casing: Record<string, string>;
 }
 
 const catalog = generated as GeneratedCatalog;
@@ -26,17 +29,12 @@ const COMMON_DYNAMIC: CatalogEntry[] = entries([
   'http.services._name_.loadbalancer.passhostheader', 'http.services._name_.loadbalancer.healthcheck.**',
   'http.services._name_.loadbalancer.sticky.**', 'http.services._name_.loadbalancer.responseforwarding.**',
   'http.services._name_.weighted.**', 'http.services._name_.mirroring.**', 'http.services._name_.failover.**',
-  'http.middlewares', 'http.middlewares._name_',
-  ...['addprefix', 'apikey', 'basicauth', 'buffering', 'chain', 'circuitbreaker', 'compress', 'contenttype', 'digestauth',
-    'distributedratelimit', 'encodedcharacters', 'errors', 'forwardauth', 'grpcweb', 'headers', 'hmac', 'inflightreq',
-    'ipallowlist', 'ipwhitelist', 'jwt', 'ldap', 'oauth2clientcredentials', 'oauth2tokenintrospection', 'oidc', 'opa',
-    'passtlsclientcert', 'plugin', 'ratelimit', 'redirectregex', 'redirectscheme', 'replacepath', 'replacepathregex',
-    'retry', 'stripprefix', 'stripprefixregex', 'tap', 'waf'].flatMap((name) => [`http.middlewares._name_.${name}`, `http.middlewares._name_.${name}.**`]),
+  'http.middlewares', 'http.middlewares._name_', 'http.middlewares._name_.plugin', 'http.middlewares._name_.plugin.**',
   'http.serverstransports', 'http.serverstransports._name_.**',
   'tcp', 'tcp.routers', 'tcp.routers._name_', 'tcp.routers._name_.rule', 'tcp.routers._name_.entrypoints',
   'tcp.routers._name_.middlewares', 'tcp.routers._name_.service', 'tcp.routers._name_.priority', 'tcp.routers._name_.tls.**',
   'tcp.services', 'tcp.services._name_', 'tcp.services._name_.loadbalancer.**', 'tcp.services._name_.weighted.**',
-  'tcp.middlewares', 'tcp.middlewares._name_', 'tcp.middlewares._name_.inflightconn.**', 'tcp.middlewares._name_.ipallowlist.**',
+  'tcp.middlewares', 'tcp.middlewares._name_',
   'tcp.serverstransports', 'tcp.serverstransports._name_.**',
   'udp', 'udp.routers', 'udp.routers._name_', 'udp.routers._name_.entrypoints', 'udp.routers._name_.service',
   'udp.services', 'udp.services._name_', 'udp.services._name_.loadbalancer.**', 'udp.services._name_.weighted.**',
@@ -47,16 +45,58 @@ const COMMON_DYNAMIC: CatalogEntry[] = entries([
   'tls.stores', 'tls.stores._name_.**',
 ], 'Traefik dynamic configuration option.');
 
-const LABEL_ONLY = entries([
-  'traefik.enable', 'traefik.docker.network',
-  ...COMMON_DYNAMIC.map((entry) => `traefik.${entry.path}`),
-], 'Traefik Docker/Swarm label.');
+// Middleware types the generated catalog may not cover for a version. Their options stay
+// open-ended there; Traefik Hub middlewares are listed because they are not in the OSS reference.
+const HTTP_MIDDLEWARES = ['addprefix', 'apikey', 'basicauth', 'buffering', 'chain', 'circuitbreaker', 'compress', 'contenttype',
+  'digestauth', 'distributedratelimit', 'encodedcharacters', 'errors', 'forwardauth', 'grpcweb', 'headers', 'hmac', 'inflightreq',
+  'ipallowlist', 'ipwhitelist', 'jwt', 'ldap', 'oauth2clientcredentials', 'oauth2tokenintrospection', 'oidc', 'opa',
+  'passtlsclientcert', 'ratelimit', 'redirectregex', 'redirectscheme', 'replacepath', 'replacepathregex', 'retry', 'stripprefix',
+  'stripprefixregex', 'tap', 'waf'];
+const TCP_MIDDLEWARES = ['inflightconn', 'ipallowlist', 'ipwhitelist'];
 
-export function getEntries(version: ServerSettings['version'], kind: 'static' | 'dynamic' | 'labels'): CatalogEntry[] {
-  const versionCatalog = catalog.versions[version] ?? catalog.versions['3.8'];
-  if (kind === 'dynamic') return deduplicate([...versionCatalog.dynamic, ...COMMON_DYNAMIC]);
-  if (kind === 'labels') return deduplicate([...versionCatalog.labels, ...LABEL_ONLY]);
-  return versionCatalog.static;
+const LABEL_ONLY = entries(['traefik.enable', 'traefik.docker.network'], 'Traefik Docker/Swarm label.');
+
+const cache = new Map<string, CatalogEntry[]>();
+
+export function getEntries(version: ServerSettings['version'], kind: CatalogKind): CatalogEntry[] {
+  const key = `${version}:${kind}`;
+  let result = cache.get(key);
+  if (!result) {
+    result = buildEntries(catalog.versions[version] ?? catalog.versions['3.8'], kind);
+    cache.set(key, result);
+  }
+  return result;
+}
+
+function buildEntries(versionCatalog: Record<CatalogKind, CatalogEntry[]>, kind: CatalogKind): CatalogEntry[] {
+  if (kind === 'static' || kind === 'crd') return versionCatalog[kind];
+  const generated = versionCatalog[kind];
+  const prefix = kind === 'labels' ? 'traefik.' : '';
+  const common = [...COMMON_DYNAMIC, ...middlewareFallbacks(versionCatalog.dynamic)]
+    .map((entry) => ({ ...entry, path: `${prefix}${entry.path}` }));
+  // Generated entries go last so their official descriptions win over the generic ones.
+  return deduplicate([...(kind === 'labels' ? LABEL_ONLY : []), ...common, ...generated]);
+}
+
+function middlewareFallbacks(generated: CatalogEntry[]): CatalogEntry[] {
+  const paths = [
+    ...HTTP_MIDDLEWARES.map((name) => `http.middlewares._name_.${name}`),
+    ...TCP_MIDDLEWARES.map((name) => `tcp.middlewares._name_.${name}`),
+  ].filter((path) => !generated.some((entry) => entry.path.startsWith(`${path}.`)));
+  return entries(paths.flatMap((path) => [path, `${path}.**`]), 'Traefik middleware.');
+}
+
+const CRD_KINDS = new Set(['middleware', 'middlewaretcp']);
+
+/** Catalog path of a CRD property, or undefined when the catalog does not describe that resource. */
+export function crdCatalogPath(resourceKind: string | undefined, path: string[]): string[] | undefined {
+  const kind = resourceKind?.toLowerCase();
+  if (!kind || !CRD_KINDS.has(kind) || path[0] !== 'spec' || path.length < 2) return undefined;
+  return [kind, ...normalizeCatalogPath(path)];
+}
+
+export function keyCasing(key: string): string | undefined {
+  return catalog.casing[key];
 }
 
 export function findEntry(entriesToSearch: CatalogEntry[], actualPath: string[]): CatalogEntry | undefined {

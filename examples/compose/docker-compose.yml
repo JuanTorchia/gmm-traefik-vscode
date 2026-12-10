@@ -1,4 +1,6 @@
 # Docker label completion understands both list and map forms.
+# Middleware options are validated too: "userz" below is a deliberate typo of "users".
+# EXPECT: traefik-unknown-key
 services:
   shop:
     image: traefik/whoami:v1.11
@@ -7,4 +9,8 @@ services:
       - traefik.http.routers.shop.rule=Host(`shop.example.com`)
       - traefik.http.routers.shop.entrypoints=websecure
       - traefik.http.routers.shop.tls=true
+      - traefik.http.routers.shop.middlewares=shop-auth,shop-retry
+      - traefik.http.middlewares.shop-auth.basicauth.userz=admin:$$apr1$$H6uskkkW$$IgXLP6ewTrSuBkTrqE8wj/
+      - traefik.http.middlewares.shop-retry.retry.attempts=3
+      - traefik.http.middlewares.shop-retry.retry.status=502-504
       - traefik.http.services.shop.loadbalancer.server.port=80

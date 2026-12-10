@@ -10,25 +10,45 @@ import {
   TextEdit,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { completionChildren, findEntry, getEntries } from './catalog';
+import { completionChildren, crdCatalogPath, findEntry, getEntries, keyCasing } from './catalog';
 import { positionContains } from './analyzer';
 import { AnalyzedDocument, ServerSettings, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
-  if (!settings.completion || document.kind === 'none' || document.kind === 'kubernetes') return [];
+  if (!settings.completion || document.kind === 'none') return [];
   const line = textDocument.getText({ start: { line: position.line, character: 0 }, end: position });
   if (document.kind === 'compose') return labelCompletions(line, position, settings);
-  const kind = document.kind === 'static' ? 'static' : 'dynamic';
+  const text = textDocument.getText();
+  let parent = inferYamlParent(text, position.line, line);
+  let kind: 'static' | 'dynamic' | 'crd' = document.kind === 'static' ? 'static' : 'dynamic';
+  if (document.kind === 'kubernetes') {
+    const crdPath = crdCatalogPath(resourceKindAt(text, position.line), parent);
+    if (!crdPath) return [];
+    parent = crdPath;
+    kind = 'crd';
+  }
   const entries = getEntries(settings.version, kind);
-  const parent = inferYamlParent(textDocument.getText(), position.line, line);
   // An explicit edit range makes clients filter on the key being typed, not on their own word boundaries.
   const range = replaceRange(position, /[A-Za-z0-9_-]*$/.exec(line)?.[0].length ?? 0);
   return completionChildren(entries, parent).map((child) => ({
     label: renderKey(child),
     kind: CompletionItemKind.Property,
-    detail: `Traefik ${settings.version} ${kind} option`,
+    detail: `Traefik ${settings.version} ${kind === 'crd' ? 'CRD' : kind} option`,
     textEdit: TextEdit.replace(range, `${renderKey(child)}: `),
   }));
+}
+
+function resourceKindAt(text: string, lineNumber: number): string | undefined {
+  const lines = text.split(/\r?\n/);
+  let start = lineNumber;
+  while (start > 0 && !/^---/.test(lines[start])) start -= 1;
+  let end = lineNumber + 1;
+  while (end < lines.length && !/^---/.test(lines[end])) end += 1;
+  for (const line of lines.slice(start, end)) {
+    const match = /^kind:\s*["']?([A-Za-z]+)/.exec(line);
+    if (match) return match[1];
+  }
+  return undefined;
 }
 
 function replaceRange(position: Position, length: number): Range {
@@ -38,9 +58,11 @@ function replaceRange(position: Position, length: number): Range {
 export function provideHover(document: AnalyzedDocument, position: Position, settings: ServerSettings): Hover | undefined {
   const property = document.properties.find((candidate) => positionContains(candidate.keyRange, position));
   if (!property) return undefined;
-  const kind = document.kind === 'compose' ? 'labels' : document.kind;
-  if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels') return undefined;
-  const entry = findEntry(getEntries(settings.version, kind), property.path);
+  const kind = document.kind === 'compose' ? 'labels' : document.kind === 'kubernetes' ? 'crd' : document.kind;
+  if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels' && kind !== 'crd') return undefined;
+  const catalogPath = kind === 'crd' ? crdCatalogPath(property.resourceKind, property.path) : property.path;
+  if (!catalogPath) return undefined;
+  const entry = findEntry(getEntries(settings.version, kind), catalogPath);
   if (!entry) return undefined;
   return {
     range: property.keyRange,
@@ -141,7 +163,7 @@ function renderKey(value: string): string {
     certresolver: 'certResolver', rulesyntax: 'ruleSyntax', ciphersuites: 'cipherSuites', minversion: 'minVersion',
     maxversion: 'maxVersion', certfile: 'certFile', keyfile: 'keyFile', serverstransports: 'serversTransports',
   };
-  return known[value] ?? value;
+  return known[value] ?? keyCasing(value) ?? value;
 }
 
 function capitalize(value: string): string {
