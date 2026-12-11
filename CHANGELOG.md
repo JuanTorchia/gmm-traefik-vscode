@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.1] - 2026-12-11
+
+- Fix the README link to the JetBrains sibling plugin, which pointed to an unrelated Marketplace plugin.
+
 ## [0.3.0] - 2026-12-10
 
 - Generate the Traefik 3.8 middleware catalog from the official HTTP and TCP middleware reference pages, so every option gets completion, hover and unknown-key validation in file-provider YAML/TOML and Docker labels (for example `basicAuth.userz` or `forwardAuth.adress`).
