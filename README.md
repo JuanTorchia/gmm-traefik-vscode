@@ -20,7 +20,7 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 - [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode) — choose **Install** or search for **Traefik Config (GMM)** in Extensions.
 - [Open VSX Registry](https://open-vsx.org/extension/gmm/gmm-traefik-vscode) — for VSCodium, Cursor, Windsurf, Gitpod and Eclipse Theia.
 - [GMM Hub product page](https://gmmhub.net/products/traefik-vscode?utm_source=github&utm_medium=readme&utm_campaign=traefik-vscode).
-- [JetBrains sibling plugin](https://plugins.jetbrains.com/plugin/37055-traefik-config-gmm-) — for IntelliJ IDEA, WebStorm, PyCharm, GoLand and other JetBrains IDEs.
+- [JetBrains sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-) — for IntelliJ IDEA, WebStorm, PyCharm, GoLand and other JetBrains IDEs.
 
 Requires VS Code **1.110.0 or newer**. The extension supports Traefik **2.11** and **3.8** and runs its bundled language server with Node.js supplied by the editor.
 
@@ -136,7 +136,7 @@ Certificate paths must resolve inside the open workspace. Confirm the PEM and ke
 
 ### Which editors are supported?
 
-VS Code 1.110.0+ is tested at the minimum and latest stable versions. Open VSX editors are supported through the same VSIX; report the exact editor/version with compatibility bugs. JetBrains users should install the [sibling plugin](https://plugins.jetbrains.com/plugin/37055-traefik-config-gmm-).
+VS Code 1.110.0+ is tested at the minimum and latest stable versions. Open VSX editors are supported through the same VSIX; report the exact editor/version with compatibility bugs. JetBrains users should install the [sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-).
 
 ## Privacy and trust
 
