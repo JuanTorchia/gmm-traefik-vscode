@@ -1,0 +1,10 @@
+http:
+  routers:
+    catalog-api:
+      rule: Host(`app.example.com`)
+      entryPoints:
+        - websecure
+      middlewares:
+        - catalog-headers
+      service: catalog-api
+      tls: {}

@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.3.2] - 2026-12-13
+
+- Resolve service and middleware references across file-provider dynamic configuration files in the workspace, not only open editors, so a `directory` layout (`routers.yml`, `services.yml`, `middlewares.yml`) no longer reports "is not defined in the workspace" when only `routers.yml` is open. The index reads YAML/TOML files up to 2 MiB, at most 4,000 files, skips `node_modules`, `.git` and build folders, and follows changes on disk.
+
 ## [0.3.1] - 2026-12-11
 
 - Fix the README link to the JetBrains sibling plugin, which pointed to an unrelated Marketplace plugin.

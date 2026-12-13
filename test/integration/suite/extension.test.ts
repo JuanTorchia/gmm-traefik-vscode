@@ -64,6 +64,16 @@ suite('traefik extension', () => {
     assert.deepStrictEqual(vscode.languages.getDiagnostics(plain.uri), []);
   });
 
+  test('resolves references to services and middlewares in file-provider files that are not open', async () => {
+    const routers = await open('file-provider-directory/routers.yml');
+    await waitFor(
+      () => vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', routers.uri),
+      (value) => Array.isArray(value) && value.length > 0
+    );
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    assert.deepStrictEqual(vscode.languages.getDiagnostics(routers.uri).map((d) => d.message), []);
+  });
+
   test('offers hover documentation for Traefik keys', async () => {
     const doc = await open('official-file.yml');
     const line = doc.getText().split('\n').findIndex((l) => l.includes('entryPoints:'));

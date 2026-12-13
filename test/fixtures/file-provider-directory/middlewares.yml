@@ -1,0 +1,6 @@
+http:
+  middlewares:
+    catalog-headers:
+      headers:
+        stsSeconds: 31536000
+        frameDeny: true
