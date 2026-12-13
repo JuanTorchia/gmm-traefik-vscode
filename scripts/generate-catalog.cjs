@@ -20,6 +20,8 @@ const versions = {
   '3.8': {
     tag: 'v3.8',
     staticDocs: ['docs/content/reference/install-configuration/configuration-options.md'],
+    // The option tables omit list item fields (entryPoints.<name>.http.tls.domains[].main), the reference file has them.
+    staticYaml: 'docs/content/reference/static-configuration/file.yaml',
     dynamicDocs: [
       'docs/content/reference/routing-configuration/other-providers/file.md',
       'docs/content/reference/routing-configuration/http/routing/router.md',
@@ -32,6 +34,7 @@ const versions = {
       'docs/content/reference/routing-configuration/udp/service.md',
     ],
     labelDocs: ['docs/content/reference/routing-configuration/other-providers/docker.md', 'docs/content/reference/routing-configuration/other-providers/swarm.md'],
+    labelList: 'docs/content/reference/dynamic-configuration/docker-labels.yml',
     middlewareNav: 'docs/mkdocs.yml',
     crdSchemas: CRD_SCHEMAS,
   },
@@ -43,13 +46,18 @@ async function main() {
   for (const [version, source] of Object.entries(versions)) {
     const schemas = await fetchCrdSchemas(source.tag, source.crdSchemas);
     const middlewares = source.middlewareNav ? await fetchMiddlewarePages(source.tag, source.middlewareNav) : [];
-    const staticEntries = source.staticYaml
-      ? flattenYaml(await fetchRaw(source.tag, source.staticYaml), 'static', source.staticYaml)
-      : extractTables(await fetchMany(source.tag, source.staticDocs), 'static');
+    // Tables go first so their descriptions win over the reference file's generic ones.
+    const staticEntries = dedupe([
+      ...(source.staticDocs ? extractTables(await fetchMany(source.tag, source.staticDocs), 'static') : []),
+      ...(source.staticYaml ? flattenYaml(await fetchRaw(source.tag, source.staticYaml), 'static', source.staticYaml) : []),
+    ]);
     const dynamicEntries = source.dynamicYaml
       ? flattenYaml(await fetchRaw(source.tag, source.dynamicYaml), 'dynamic', source.dynamicYaml)
       : extractTables(await fetchMany(source.tag, source.dynamicDocs), 'dynamic');
-    const labels = extractTables(await fetchMany(source.tag, source.labelDocs), 'labels');
+    const labels = dedupe([
+      ...extractTables(await fetchMany(source.tag, source.labelDocs), 'labels'),
+      ...(source.labelList ? extractLabelList(await fetchRaw(source.tag, source.labelList), source.labelList) : []),
+    ]);
     const documented = normalizeMapFields(
       dedupe([...middlewares.flatMap((page) => extractMiddlewareOptions(page, casing)), ...dynamicEntries.filter(isMiddlewareOption)]),
       schemas,
@@ -274,8 +282,22 @@ function extractTables(documents, section) {
   return dedupe(entries);
 }
 
+// docker-labels.yml lists every label with sample names; middleware labels come from the middleware pages instead.
+function extractLabelList(text, doc) {
+  const entries = [];
+  for (const match of text.matchAll(/^- "(traefik\.[^="]+)=/gm)) {
+    const parts = match[1].toLowerCase().replace(/\[\d+\]/g, '._index_').split('.').map((part) => (/^name\d+$/.test(part) ? '_name_' : part));
+    if (['routers', 'services', 'middlewares', 'serverstransports', 'stores'].includes(parts[2])) parts[3] = '_name_';
+    const path = parts.join('.');
+    if (isMiddlewareOption({ path: path.slice('traefik.'.length) })) continue;
+    entries.push({ path, description: 'Official Traefik label.', source: sourceUrl(doc) });
+  }
+  return entries;
+}
+
 function flattenYaml(text, section, doc) {
-  const parsed = parseDocument(text);
+  // The v3.8 static reference repeats its top-level `core` key.
+  const parsed = parseDocument(text, { uniqueKeys: false });
   if (parsed.errors.length || !isMap(parsed.contents)) return [];
   const entries = [];
   walk(parsed.contents, [], entries, section, doc);
@@ -287,9 +309,15 @@ function walk(node, current, entries, section, doc) {
     for (const pair of node.items) {
       if (!isPair(pair) || !isScalar(pair.key)) continue;
       let key = String(pair.key.value).toLowerCase();
-      if (isVariableName(current, section)) key = '_name_';
+      // The reference files spell free-form map keys as name0, name1.
+      if (isVariableName(current, section) || /^name\d+$/.test(key)) key = '_name_';
       const next = [...current, key];
       entries.push({ path: next.join('.'), description: 'Official Traefik configuration field.', source: sourceUrl(doc) });
+      // Plugin provider settings are defined by each plugin.
+      if (section === 'static' && next.join('.') === 'providers.plugin._name_') {
+        entries.push({ path: `${next.join('.')}.**`, description: 'Plugin provider setting.', source: sourceUrl(doc) });
+        continue;
+      }
       walk(pair.value, next, entries, section, doc);
     }
   } else if (isSeq(node)) {
@@ -300,6 +328,7 @@ function walk(node, current, entries, section, doc) {
 function isVariableName(current, section) {
   const last = current[current.length - 1];
   if (['entrypoints', 'certificatesresolvers', 'names', 'additionallabels', 'plugins', 'localplugins'].includes(last)) return true;
+  if (section === 'static' && current.join('.') === 'providers.plugin') return true;
   return section !== 'static' && ['routers', 'services', 'middlewares', 'serverstransports', 'options', 'stores'].includes(last);
 }
 

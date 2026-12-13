@@ -10,7 +10,7 @@ import {
   TextEdit,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { completionChildren, crdCatalogPath, findEntry, getEntries, keyCasing } from './catalog';
+import { completionChildren, crdCatalogPath, findEntry, getEntries, keyCasing, normalizeCatalogPath } from './catalog';
 import { positionContains } from './analyzer';
 import { AnalyzedDocument, ServerSettings, WorkspaceDefinitions } from './model';
 
@@ -60,7 +60,7 @@ export function provideHover(document: AnalyzedDocument, position: Position, set
   if (!property) return undefined;
   const kind = document.kind === 'compose' ? 'labels' : document.kind === 'kubernetes' ? 'crd' : document.kind;
   if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels' && kind !== 'crd') return undefined;
-  const catalogPath = kind === 'crd' ? crdCatalogPath(property.resourceKind, property.path) : property.path;
+  const catalogPath = kind === 'crd' ? crdCatalogPath(property.resourceKind, property.path) : normalizeCatalogPath(property.path);
   if (!catalogPath) return undefined;
   const entry = findEntry(getEntries(settings.version, kind), catalogPath);
   if (!entry) return undefined;

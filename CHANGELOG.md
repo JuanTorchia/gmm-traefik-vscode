@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1] - 2026-12-13
+
+- Fix false "Unknown Traefik label" warnings on indexed router labels such as `traefik.http.routers.<name>.tls.domains[0].main` and `.sans`, and show their hover documentation.
+- Fix false "belongs to Traefik 2.11" warnings on `entryPoints.<name>.http.tls.domains[].main`/`sans` and on `providers.plugin.<name>` settings in the Traefik 3 static configuration.
+- Accept the Traefik 3.8 load balancer labels `strategy`, `server.preservepath`, `passiveHealthCheck.failureWindow` and `passiveHealthCheck.maxFailedAttempts`, plus the other labels listed in the official `docker-labels.yml` (`tls.stores`, TCP `proxyProtocol`, router `respondingTimeouts`).
+- Generate the Traefik 3.8 catalog also from the official `docker-labels.yml` and static `file.yaml` references; the weekly drift check now validates the latest versions of those files.
+
 ## [0.4.0] - 2026-12-13
 
 - Add the **Traefik Config (GMM): Star on GitHub / Report an Issue** command, which opens the repository, the issue tracker or Discussions.

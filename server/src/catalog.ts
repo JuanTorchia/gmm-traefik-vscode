@@ -118,8 +118,9 @@ export function completionChildren(entriesToSearch: CatalogEntry[], parent: stri
   return [...result].sort();
 }
 
+/** Splits label list indexes (`domains[0]`) into their own segment, as YAML sequences are. */
 export function normalizeCatalogPath(path: string[]): string[] {
-  return path.map((part) => part.toLowerCase().replace(/\[\d+\]/g, '_index_'));
+  return path.flatMap((part) => part.toLowerCase().replace(/\[(\d+)\]/g, '.$1').split('.'));
 }
 
 function prefixMatches(pattern: string[], actual: string[]): boolean {
