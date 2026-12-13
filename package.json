@@ -2,7 +2,7 @@
   "name": "gmm-traefik-vscode",
   "displayName": "Traefik Config (GMM)",
   "description": "Traefik v2.11/v3 configuration intelligence for files, Docker/Compose labels, Traefik CRDs and Kubernetes Gateway API.",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia"
@@ -104,6 +104,11 @@
           "default": true,
           "markdownDescription": "Show Open in CertView above file certificate entries."
         },
+        "traefik.ratingPrompt.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Occasionally offer to rate the extension or star it on GitHub, at most twice and only after several days of use."
+        },
         "traefik.trace.server": {
           "type": "string",
           "default": "off",
@@ -124,6 +129,10 @@
       {
         "command": "traefik.openInCertView",
         "title": "Traefik: Open Certificate in CertView"
+      },
+      {
+        "command": "traefik.starOnGitHub",
+        "title": "Traefik Config (GMM): Star on GitHub / Report an Issue"
       }
     ]
   },

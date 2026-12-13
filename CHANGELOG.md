@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0] - 2026-12-13
+
+- Add the **Traefik Config (GMM): Star on GitHub / Report an Issue** command, which opens the repository, the issue tracker or Discussions.
+- Occasionally offer to rate the extension or star it on GitHub: at most twice, never in the first session, only after Traefik files were validated on five different days over at least two weeks, with **Later** and **Don't ask again**. Ratings open the VS Code Marketplace in VS Code and Open VSX in other editors. Nothing is sent anywhere; disable it with `traefik.ratingPrompt.enabled`.
+- Show a GitHub stars badge and the repository link at the top of the listing.
+
 ## [0.3.2] - 2026-12-13
 
 - Resolve service and middleware references across file-provider dynamic configuration files in the workspace, not only open editors, so a `directory` layout (`routers.yml`, `services.yml`, `middlewares.yml`) no longer reports "is not defined in the workspace" when only `routers.yml` is open. The index reads YAML/TOML files up to 2 MiB, at most 4,000 files, skips `node_modules`, `.git` and build folders, and follows changes on disk.

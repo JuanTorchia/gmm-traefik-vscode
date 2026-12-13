@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { commands, ExtensionContext, Uri, window, workspace } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
+import { COMMUNITY_COMMAND, createRatingPrompt, showCommunityLinks } from './community';
 
 const CERTVIEW_COMMAND = 'traefik.openInCertView';
 let client: LanguageClient | undefined;
@@ -30,11 +31,13 @@ export function activate(context: ExtensionContext): void {
       }
       if (!certView.isActive) await certView.activate();
       await commands.executeCommand('certview.openCertificate', uri);
-    })
+    }),
+    commands.registerCommand(COMMUNITY_COMMAND, showCommunityLinks)
   );
 
+  const onValidatedFile = createRatingPrompt(context);
   const consider = (name: string, text: string): void => {
-    if (isTraefikDocument(name, text)) void ensureStarted();
+    if (isTraefikDocument(name, text)) ensureStarted().then(onValidatedFile, () => undefined);
   };
   if (window.activeTextEditor) consider(window.activeTextEditor.document.fileName, window.activeTextEditor.document.getText());
   context.subscriptions.push(workspace.onDidOpenTextDocument((doc) => consider(doc.fileName, doc.getText())));
