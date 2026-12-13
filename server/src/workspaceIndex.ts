@@ -1,0 +1,25 @@
+import { pathToFileURL } from 'node:url';
+import { TextDocument } from 'vscode-languageserver-textdocument';
+import { analyzeDocument } from './analyzer';
+import { AnalyzedDocument } from './model';
+import { readWorkspaceFile, readWorkspaceFiles } from './workspaceFiles';
+
+const DYNAMIC_FILE = /\.(?:ya?ml|toml)$/i;
+
+/** Index file-provider dynamic configuration so references resolve across files that are not open. */
+export function loadDynamicWorkspace(roots: readonly string[]): AnalyzedDocument[] {
+  return readWorkspaceFiles(roots, DYNAMIC_FILE).flatMap((file) => analyzeDynamicFile(file.path, file.text) ?? []);
+}
+
+/** Re-read one file from disk, e.g. after its editor closes or it changes outside the editor. */
+export function reloadDynamicFile(file: string): AnalyzedDocument | undefined {
+  if (!DYNAMIC_FILE.test(file)) return undefined;
+  const text = readWorkspaceFile(file);
+  return text === undefined ? undefined : analyzeDynamicFile(file, text);
+}
+
+function analyzeDynamicFile(file: string, text: string): AnalyzedDocument | undefined {
+  const document = TextDocument.create(pathToFileURL(file).toString(), file.toLowerCase().endsWith('.toml') ? 'toml' : 'yaml', 0, text);
+  const analyzed = analyzeDocument(document);
+  return analyzed.kind === 'dynamic' ? analyzed : undefined;
+}

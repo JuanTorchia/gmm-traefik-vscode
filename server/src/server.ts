@@ -3,7 +3,9 @@ import {
   CompletionItem,
   createConnection,
   DidChangeConfigurationNotification,
+  DidChangeWatchedFilesNotification,
   DocumentSymbol,
+  FileChangeType,
   Hover,
   InitializeParams,
   InitializeResult,
@@ -11,6 +13,7 @@ import {
   TextDocuments,
   TextDocumentSyncKind,
 } from 'vscode-languageserver/node';
+import { fileURLToPath } from 'node:url';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument } from './analyzer';
 import { certificateHover, certificateLenses } from './certificates';
@@ -19,17 +22,22 @@ import { collectWorkspaceDefinitions, provideCompletions, provideHover, provideS
 import { validateDocument } from './validator';
 import { GatewayDocument, isGatewayYaml, provideGatewayCompletions, provideGatewayHover, scanGatewayDocument, validateGatewayDocument } from './gateway';
 import { loadGatewayWorkspace } from './gateway/workspace';
+import { loadDynamicWorkspace, reloadDynamicFile } from './workspaceIndex';
 
 const connection = createConnection(ProposedFeatures.all);
 const documents = new TextDocuments<TextDocument>(TextDocument);
 const analyzed = new Map<string, AnalyzedDocument>();
 const gatewayDocuments = new Map<string, GatewayDocument>();
+// Dynamic configuration files on disk, so a file-provider directory resolves references across files that are not open.
+const dynamicIndex = new Map<string, AnalyzedDocument>();
 let settings = DEFAULT_SETTINGS;
 let hasConfiguration = false;
+let canWatchFiles = false;
 let workspaceRoots: string[] = [];
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   hasConfiguration = Boolean(params.capabilities.workspace?.configuration);
+  canWatchFiles = Boolean(params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration);
   workspaceRoots = (params.workspaceFolders ?? []).map((folder) => uriToPath(folder.uri)).filter((value): value is string => value !== undefined);
   return {
     capabilities: {
@@ -44,6 +52,8 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
 
 connection.onInitialized(() => {
   if (hasConfiguration) void connection.client.register(DidChangeConfigurationNotification.type, undefined);
+  if (canWatchFiles) void connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: [{ globPattern: '**/*.{yml,yaml,toml}' }] });
+  for (const document of loadDynamicWorkspace(workspaceRoots)) dynamicIndex.set(fileKey(document.uri), document);
   for (const gateway of loadGatewayWorkspace(workspaceRoots)) gatewayDocuments.set(gateway.uri, gateway);
   void refreshSettings().then(revalidateAll);
 });
@@ -54,7 +64,16 @@ documents.onDidChangeContent((event) => refresh(event.document));
 documents.onDidClose((event) => {
   analyzed.delete(event.document.uri);
   gatewayDocuments.delete(event.document.uri);
+  reindex(event.document.uri);
   void connection.sendDiagnostics({ uri: event.document.uri, diagnostics: [] });
+  revalidateAll();
+});
+
+connection.onDidChangeWatchedFiles((params) => {
+  for (const change of params.changes) {
+    if (change.type === FileChangeType.Deleted) dynamicIndex.delete(fileKey(change.uri));
+    else reindex(change.uri);
+  }
   revalidateAll();
 });
 
@@ -97,7 +116,9 @@ function refresh(document: TextDocument): void {
 }
 
 function revalidateAll(): void {
-  const definitions = collectWorkspaceDefinitions(analyzed.values());
+  const open = new Set([...analyzed.keys()].map(fileKey));
+  const closed = [...dynamicIndex.entries()].filter(([key]) => !open.has(key)).map(([, document]) => document);
+  const definitions = collectWorkspaceDefinitions([...analyzed.values(), ...closed]);
   for (const state of analyzed.values()) {
     void connection.sendDiagnostics({ uri: state.uri, diagnostics: validateDocument(state, settings, definitions, workspaceRoots) });
   }
@@ -129,8 +150,22 @@ async function refreshSettings(): Promise<void> {
   };
 }
 
+function reindex(uri: string): void {
+  const file = uriToPath(uri);
+  if (file === undefined) return;
+  const document = reloadDynamicFile(file);
+  if (document) dynamicIndex.set(fileKey(uri), document);
+  else dynamicIndex.delete(fileKey(uri));
+}
+
+// Clients encode file URIs differently (VS Code writes `file:///c%3A/...`), so the index is keyed by path.
+function fileKey(uri: string): string {
+  const file = uriToPath(uri) ?? uri;
+  return process.platform === 'win32' ? file.toLowerCase() : file;
+}
+
 function uriToPath(uri: string): string | undefined {
-  try { return decodeURIComponent(new URL(uri).pathname); } catch { return undefined; }
+  try { return fileURLToPath(uri); } catch { return undefined; }
 }
 
 documents.listen(connection);
