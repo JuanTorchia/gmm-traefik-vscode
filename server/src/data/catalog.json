@@ -799,12 +799,7 @@
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
-          "path": "metrics.prometheus.headerlabels.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "metrics.prometheus.headerlabels.name1",
+          "path": "metrics.prometheus.headerlabels._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
@@ -1784,33 +1779,13 @@
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
-          "path": "providers.plugin.pluginconf0",
+          "path": "providers.plugin._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
-          "path": "providers.plugin.pluginconf0.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "providers.plugin.pluginconf0.name1",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "providers.plugin.pluginconf1",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "providers.plugin.pluginconf1.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "providers.plugin.pluginconf1.name1",
-          "description": "Official Traefik configuration field.",
+          "path": "providers.plugin._name_.**",
+          "description": "Plugin provider setting.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
@@ -2089,12 +2064,7 @@
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
-          "path": "tracing.datadog.globaltags.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
-        },
-        {
-          "path": "tracing.datadog.globaltags.name1",
+          "path": "tracing.datadog.globaltags._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
@@ -2981,12 +2951,7 @@
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
         {
-          "path": "http.middlewares._name_.plugin._name_.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
-        },
-        {
-          "path": "http.middlewares._name_.plugin._name_.name1",
+          "path": "http.middlewares._name_.plugin._name_._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
@@ -3376,12 +3341,7 @@
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
         {
-          "path": "http.services._name_.loadbalancer.healthcheck.headers.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
-        },
-        {
-          "path": "http.services._name_.loadbalancer.healthcheck.headers.name1",
+          "path": "http.services._name_.loadbalancer.healthcheck.headers._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
@@ -4668,12 +4628,7 @@
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
         {
-          "path": "traefik.http.middlewares._name_.plugin._name_.name0",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
-        },
-        {
-          "path": "traefik.http.middlewares._name_.plugin._name_.name1",
+          "path": "traefik.http.middlewares._name_.plugin._name_._name_",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
         },
@@ -5855,8 +5810,8 @@
         },
         {
           "path": "accesslog.fields",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.fields.defaultmode",
@@ -5865,8 +5820,8 @@
         },
         {
           "path": "accesslog.fields.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.fields.headers.defaultmode",
@@ -5875,8 +5830,8 @@
         },
         {
           "path": "accesslog.fields.headers.names",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.fields.headers.names._name_",
@@ -5885,8 +5840,8 @@
         },
         {
           "path": "accesslog.fields.names",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.fields.names._name_",
@@ -5910,8 +5865,8 @@
         },
         {
           "path": "accesslog.filters",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.filters.minduration",
@@ -5950,8 +5905,8 @@
         },
         {
           "path": "accesslog.otlp.grpc.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.otlp.grpc.headers._name_",
@@ -5965,8 +5920,8 @@
         },
         {
           "path": "accesslog.otlp.grpc.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.otlp.grpc.tls.ca",
@@ -6000,8 +5955,8 @@
         },
         {
           "path": "accesslog.otlp.http.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.otlp.http.headers._name_",
@@ -6010,8 +5965,8 @@
         },
         {
           "path": "accesslog.otlp.http.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.otlp.http.tls.ca",
@@ -6035,8 +5990,8 @@
         },
         {
           "path": "accesslog.otlp.resourceattributes",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "accesslog.otlp.resourceattributes._name_",
@@ -6085,8 +6040,8 @@
         },
         {
           "path": "certificatesresolvers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "certificatesresolvers._name_",
@@ -6095,8 +6050,8 @@
         },
         {
           "path": "certificatesresolvers._name_.acme",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "certificatesresolvers._name_.acme.cacertificates",
@@ -6195,8 +6150,8 @@
         },
         {
           "path": "certificatesresolvers._name_.acme.eab",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "certificatesresolvers._name_.acme.eab.hmacencoded",
@@ -6275,8 +6230,8 @@
         },
         {
           "path": "core",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "core.defaultrulesyntax",
@@ -6295,8 +6250,8 @@
         },
         {
           "path": "entrypoints",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_",
@@ -6320,8 +6275,8 @@
         },
         {
           "path": "entrypoints._name_.forwardedheaders",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.forwardedheaders.addxforwardedschemeheaders",
@@ -6360,8 +6315,8 @@
         },
         {
           "path": "entrypoints._name_.http.encodedcharacters",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.http.encodedcharacters.allowencodedbackslash",
@@ -6420,13 +6375,13 @@
         },
         {
           "path": "entrypoints._name_.http.redirections",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.http.redirections.entrypoint",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.http.redirections.entrypoint.permanent",
@@ -6469,6 +6424,21 @@
           "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
         },
         {
+          "path": "entrypoints._name_.http.tls.domains._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
+          "path": "entrypoints._name_.http.tls.domains._index_.main",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
+          "path": "entrypoints._name_.http.tls.domains._index_.sans",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+        },
+        {
           "path": "entrypoints._name_.http.tls.options",
           "description": "Default TLS options for the routers linked to the entry point.",
           "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
@@ -6480,8 +6450,8 @@
         },
         {
           "path": "entrypoints._name_.http2",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.http2.maxconcurrentstreams",
@@ -6510,8 +6480,8 @@
         },
         {
           "path": "entrypoints._name_.observability",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.observability.accesslogs",
@@ -6555,8 +6525,8 @@
         },
         {
           "path": "entrypoints._name_.transport",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.transport.keepalivemaxrequests",
@@ -6570,8 +6540,8 @@
         },
         {
           "path": "entrypoints._name_.transport.lifecycle",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.transport.lifecycle.gracetimeout",
@@ -6585,8 +6555,8 @@
         },
         {
           "path": "entrypoints._name_.transport.respondingtimeouts",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.transport.respondingtimeouts.idletimeout",
@@ -6605,8 +6575,8 @@
         },
         {
           "path": "entrypoints._name_.udp",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "entrypoints._name_.udp.timeout",
@@ -6615,8 +6585,8 @@
         },
         {
           "path": "experimental",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "experimental.abortonpluginfailure",
@@ -6655,8 +6625,8 @@
         },
         {
           "path": "experimental.localplugins",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "experimental.localplugins._name_",
@@ -6700,13 +6670,13 @@
         },
         {
           "path": "experimental.plugins",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "experimental.plugins._name_",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "experimental.plugins._name_.hash",
@@ -6750,8 +6720,8 @@
         },
         {
           "path": "global",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "global.aliasheadersstrategy",
@@ -6855,8 +6825,8 @@
         },
         {
           "path": "log.otlp.grpc.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "log.otlp.grpc.headers._name_",
@@ -6870,8 +6840,8 @@
         },
         {
           "path": "log.otlp.grpc.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "log.otlp.grpc.tls.ca",
@@ -6905,8 +6875,8 @@
         },
         {
           "path": "log.otlp.http.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "log.otlp.http.headers._name_",
@@ -6915,8 +6885,8 @@
         },
         {
           "path": "log.otlp.http.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "log.otlp.http.tls.ca",
@@ -6940,8 +6910,8 @@
         },
         {
           "path": "log.otlp.resourceattributes",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "log.otlp.resourceattributes._name_",
@@ -6955,8 +6925,8 @@
         },
         {
           "path": "metrics",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.addinternals",
@@ -7010,8 +6980,8 @@
         },
         {
           "path": "metrics.influxdb2.additionallabels",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.influxdb2.additionallabels._name_",
@@ -7090,8 +7060,8 @@
         },
         {
           "path": "metrics.otlp.grpc.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.otlp.grpc.headers._name_",
@@ -7105,8 +7075,8 @@
         },
         {
           "path": "metrics.otlp.grpc.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.otlp.grpc.tls.ca",
@@ -7140,8 +7110,8 @@
         },
         {
           "path": "metrics.otlp.http.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.otlp.http.headers._name_",
@@ -7150,8 +7120,8 @@
         },
         {
           "path": "metrics.otlp.http.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.otlp.http.tls.ca",
@@ -7180,8 +7150,8 @@
         },
         {
           "path": "metrics.otlp.resourceattributes",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.otlp.resourceattributes._name_",
@@ -7225,8 +7195,8 @@
         },
         {
           "path": "metrics.prometheus.headerlabels",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "metrics.prometheus.headerlabels._name_",
@@ -7280,8 +7250,8 @@
         },
         {
           "path": "ocsp.responderoverrides",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "ocsp.responderoverrides._name_",
@@ -7310,8 +7280,8 @@
         },
         {
           "path": "providers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.consul",
@@ -7335,8 +7305,8 @@
         },
         {
           "path": "providers.consul.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.consul.tls.ca",
@@ -7395,8 +7365,8 @@
         },
         {
           "path": "providers.consulcatalog.endpoint",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.consulcatalog.endpoint.address",
@@ -7415,8 +7385,8 @@
         },
         {
           "path": "providers.consulcatalog.endpoint.httpauth",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.consulcatalog.endpoint.httpauth.password",
@@ -7435,8 +7405,8 @@
         },
         {
           "path": "providers.consulcatalog.endpoint.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.consulcatalog.endpoint.tls.ca",
@@ -7555,8 +7525,8 @@
         },
         {
           "path": "providers.docker.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.docker.tls.ca",
@@ -7675,8 +7645,8 @@
         },
         {
           "path": "providers.etcd.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.etcd.tls.ca",
@@ -7705,8 +7675,8 @@
         },
         {
           "path": "providers.file",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.file.debugloggeneratedtemplate",
@@ -7740,8 +7710,8 @@
         },
         {
           "path": "providers.http.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.http.headers._name_",
@@ -7765,8 +7735,8 @@
         },
         {
           "path": "providers.http.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.http.tls.ca",
@@ -8010,8 +7980,8 @@
         },
         {
           "path": "providers.kubernetesgateway.statusaddress",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.kubernetesgateway.statusaddress.hostname",
@@ -8095,8 +8065,8 @@
         },
         {
           "path": "providers.kubernetesingress.ingressendpoint",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.kubernetesingress.ingressendpoint.hostname",
@@ -8375,8 +8345,8 @@
         },
         {
           "path": "providers.nomad.endpoint",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.nomad.endpoint.address",
@@ -8395,8 +8365,8 @@
         },
         {
           "path": "providers.nomad.endpoint.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.nomad.endpoint.tls.ca",
@@ -8460,13 +8430,18 @@
         },
         {
           "path": "providers.plugin",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.plugin._name_",
           "description": "Plugins configuration.",
           "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+        },
+        {
+          "path": "providers.plugin._name_.**",
+          "description": "Plugin provider setting.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.precedence",
@@ -8505,8 +8480,8 @@
         },
         {
           "path": "providers.redis.sentinel",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.redis.sentinel.latencystrategy",
@@ -8545,8 +8520,8 @@
         },
         {
           "path": "providers.redis.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.redis.tls.ca",
@@ -8635,8 +8610,8 @@
         },
         {
           "path": "providers.swarm.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "providers.swarm.tls.ca",
@@ -8700,8 +8675,8 @@
         },
         {
           "path": "serverstransport",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "serverstransport.ciphersuites",
@@ -8715,8 +8690,8 @@
         },
         {
           "path": "serverstransport.forwardingtimeouts",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "serverstransport.forwardingtimeouts.dialtimeout",
@@ -8785,8 +8760,8 @@
         },
         {
           "path": "spiffe",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "spiffe.workloadapiaddr",
@@ -8795,8 +8770,8 @@
         },
         {
           "path": "tcpserverstransport",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tcpserverstransport.dialkeepalive",
@@ -8885,8 +8860,8 @@
         },
         {
           "path": "tracing.globalattributes",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.globalattributes._name_",
@@ -8910,8 +8885,8 @@
         },
         {
           "path": "tracing.otlp.grpc.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.otlp.grpc.headers._name_",
@@ -8925,8 +8900,8 @@
         },
         {
           "path": "tracing.otlp.grpc.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.otlp.grpc.tls.ca",
@@ -8960,8 +8935,8 @@
         },
         {
           "path": "tracing.otlp.http.headers",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.otlp.http.headers._name_",
@@ -8970,8 +8945,8 @@
         },
         {
           "path": "tracing.otlp.http.tls",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.otlp.http.tls.ca",
@@ -8995,8 +8970,8 @@
         },
         {
           "path": "tracing.resourceattributes",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
         },
         {
           "path": "tracing.resourceattributes._name_",
@@ -12598,6 +12573,11 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
         },
         {
+          "path": "traefik.http.routers._name_.observability.traceverbosity",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
           "path": "traefik.http.routers._name_.observability.tracing",
           "description": "The tracing option controls whether the router will produce traces.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
@@ -12606,6 +12586,21 @@
           "path": "traefik.http.routers._name_.priority",
           "description": "See priority for more information.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+        },
+        {
+          "path": "traefik.http.routers._name_.respondingtimeouts",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.http.routers._name_.respondingtimeouts.readtimeout",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.http.routers._name_.respondingtimeouts.writetimeout",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.http.routers._name_.rule",
@@ -12708,6 +12703,11 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
         },
         {
+          "path": "traefik.http.services._name_.loadbalancer.healthcheck.mode",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
           "path": "traefik.http.services._name_.loadbalancer.healthcheck.path",
           "description": "See health check for more information.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
@@ -12743,6 +12743,21 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
         },
         {
+          "path": "traefik.http.services._name_.loadbalancer.passivehealthcheck",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.http.services._name_.loadbalancer.passivehealthcheck.failurewindow",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.http.services._name_.loadbalancer.passivehealthcheck.maxfailedattempts",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
           "path": "traefik.http.services._name_.loadbalancer.responseforwarding",
           "description": "Traefik configuration section.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
@@ -12761,6 +12776,11 @@
           "path": "traefik.http.services._name_.loadbalancer.server.port",
           "description": "Registers a port. Useful when the container exposes multiples ports.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+        },
+        {
+          "path": "traefik.http.services._name_.loadbalancer.server.preservepath",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.http.services._name_.loadbalancer.server.scheme",
@@ -12784,13 +12804,18 @@
         },
         {
           "path": "traefik.http.services._name_.loadbalancer.sticky",
-          "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.http.services._name_.loadbalancer.sticky.cookie",
           "description": "Traefik configuration option.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+        },
+        {
+          "path": "traefik.http.services._name_.loadbalancer.sticky.cookie.domain",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.http.services._name_.loadbalancer.sticky.cookie.httponly",
@@ -12821,6 +12846,11 @@
           "path": "traefik.http.services._name_.loadbalancer.sticky.cookie.secure",
           "description": "Traefik configuration option.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+        },
+        {
+          "path": "traefik.http.services._name_.loadbalancer.strategy",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.swarm",
@@ -12898,6 +12928,11 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
         },
         {
+          "path": "traefik.tcp.routers._name_.middlewares",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
           "path": "traefik.tcp.routers._name_.priority",
           "description": "See priority for more information.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
@@ -12973,6 +13008,16 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
         },
         {
+          "path": "traefik.tcp.services._name_.loadbalancer.proxyprotocol",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tcp.services._name_.loadbalancer.proxyprotocol.version",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
           "path": "traefik.tcp.services._name_.loadbalancer.server",
           "description": "Traefik configuration section.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
@@ -12991,6 +13036,51 @@
           "path": "traefik.tcp.services._name_.loadbalancer.serverstransport",
           "description": "Allows to reference a ServersTransport resource that is defined either with the File provider or the Kubernetes CRD one. See serverstransport for more information.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/docker/"
+        },
+        {
+          "path": "traefik.tcp.services._name_.loadbalancer.terminationdelay",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_.defaultgeneratedcert",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_.defaultgeneratedcert.domain",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_.defaultgeneratedcert.domain.main",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_.defaultgeneratedcert.domain.sans",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
+        },
+        {
+          "path": "traefik.tls.stores._name_.defaultgeneratedcert.resolver",
+          "description": "Official Traefik label.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/docker-labels.yml"
         },
         {
           "path": "traefik.udp",

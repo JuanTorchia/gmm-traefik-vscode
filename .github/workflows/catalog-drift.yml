@@ -21,3 +21,11 @@ jobs:
       - run: npm ci
       - run: npm run catalog:check
       - run: npm run gateway:check
+      - name: Validate the latest official v3.8 reference files
+        run: |
+          base=https://raw.githubusercontent.com/traefik/traefik/v3.8/docs/content/reference
+          dir=test/fixtures/traefik-v3.8-reference
+          curl -fsSL "$base/dynamic-configuration/docker-labels.yml" -o "$dir/docker-labels.yml"
+          curl -fsSL "$base/static-configuration/file.yaml" -o "$dir/static-file.yaml"
+          curl -fsSL "$base/dynamic-configuration/file.yaml" -o "$dir/dynamic-file.yaml"
+          npx tsx --test test/reference.test.ts
