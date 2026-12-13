@@ -4,6 +4,7 @@
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-traefik-vscode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
 [![CI](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/JuanTorchia/gmm-traefik-vscode?style=social)](https://github.com/JuanTorchia/gmm-traefik-vscode)
 
 **Traefik Proxy configuration intelligence with a real language server.** Completion, official-reference hover, diagnostics and an outline for static configuration, file-provider routing, Docker/Compose/Swarm labels and Traefik Kubernetes CRDs, for Traefik 2.11 and 3.8.
 
@@ -21,6 +22,8 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 - [Open VSX Registry](https://open-vsx.org/extension/gmm/gmm-traefik-vscode) — for VSCodium, Cursor, Windsurf, Gitpod and Eclipse Theia.
 - [GMM Hub product page](https://gmmhub.net/products/traefik-vscode?utm_source=github&utm_medium=readme&utm_campaign=traefik-vscode).
 - [JetBrains sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-) — for IntelliJ IDEA, WebStorm, PyCharm, GoLand and other JetBrains IDEs.
+
+Open source on GitHub. If it helps you, [a star](https://github.com/JuanTorchia/gmm-traefik-vscode) helps others find it. Run **Traefik Config (GMM): Star on GitHub / Report an Issue** from the Command Palette to star the repository, report an issue or open Discussions.
 
 Requires VS Code **1.110.0 or newer**. The extension supports Traefik **2.11** and **3.8** and runs its bundled language server with Node.js supplied by the editor.
 
@@ -111,6 +114,7 @@ With the free [CertView](https://marketplace.visualstudio.com/items?itemName=gmm
 | `traefik.certificates.diagnostics` | `true` | Inspect file-provider certificates for expiry and key mismatches. |
 | `traefik.certificates.expiryWarningDays` | `30` | Days before certificate expiry that trigger a warning. |
 | `traefik.certView.codeLens` | `true` | Show Open in CertView above file certificate entries. |
+| `traefik.ratingPrompt.enabled` | `true` | Occasionally offer to rate the extension or star it on GitHub, at most twice and only after several days of use. |
 | `traefik.trace.server` | `"off"` | Trace language-server messages for troubleshooting. |
 <!-- settings:end -->
 
