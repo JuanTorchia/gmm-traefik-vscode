@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, it } from 'node:test';
 import path from 'node:path';
-import { Diagnostic } from 'vscode-languageserver/node';
+import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument, classifyDocument } from '../server/src/analyzer';
 import { AnalyzedDocument, DEFAULT_SETTINGS, ServerSettings } from '../server/src/model';
@@ -46,6 +46,67 @@ ${' \n'.repeat(20)}  labels:
 `;
     const state = analyze('route.yml', text);
     assert.equal(state.resources[0]?.name, 'IngressRoute');
+  });
+});
+
+describe('Kubernetes Gateway provider selection', () => {
+  for (const [name, header, selector, gatewayClass] of [
+    ['traefik.yml', 'providers:\n  kubernetesGateway:', '    labelSelector: "app=web"', '    gatewayClass: "prod"'],
+    ['traefik.toml', '[providers.kubernetesGateway]', 'labelSelector = "app=web"', 'gatewayClass = "prod"'],
+  ]) {
+    const config = (...options: string[]): string => [header, ...options, ''].join('\n');
+
+    it(`reports one conflict on labelSelector in either order in ${name}`, () => {
+      for (const text of [config(selector, gatewayClass), config(gatewayClass, selector)]) {
+        const diagnostics = validate(name, text);
+        assert.equal(diagnostics.length, 1);
+        const [conflict] = diagnostics;
+        assert.equal(conflict.code, 'traefik-gateway-selector-conflict');
+        assert.equal(conflict.severity, DiagnosticSeverity.Error);
+        assert.match(String(conflict.message), /gatewayClass.*labelSelector.*mutually exclusive/);
+        assert.equal(TextDocument.create(name, '', 1, text).getText(conflict.range), 'labelSelector');
+        assert.deepEqual(validate(name, text, { validate: false }), []);
+      }
+    });
+
+    it(`warns only for a non-empty legacy selector without a class in ${name}`, () => {
+      const emptyClass = gatewayClass.replace('prod', '');
+      const emptySelector = selector.replace('"app=web"', "''");
+      for (const text of [config(selector), config(selector, emptyClass)]) {
+        const diagnostics = validate(name, text);
+        assert.equal(diagnostics.length, 1);
+        const [warning] = diagnostics;
+        assert.equal(warning.code, 'traefik-gateway-selector-deprecated');
+        assert.equal(warning.severity, DiagnosticSeverity.Warning);
+        assert.match(String(warning.message), /deprecated.*gatewayClass.*name/);
+        assert.equal(TextDocument.create(name, '', 1, text).getText(warning.range), 'labelSelector');
+      }
+      assert.deepEqual(validate(name, config(gatewayClass)), []);
+      assert.deepEqual(validate(name, config(emptySelector, gatewayClass)), []);
+      assert.deepEqual(validate(name, config(emptySelector, emptyClass)), []);
+      assert.deepEqual(validate(name, config(selector).replace('kubernetesGateway', 'kubernetesIngress')), []);
+    });
+
+    it(`preserves 2.11 catalog diagnostics in ${name}`, () => {
+      assert.deepEqual(validate(name, config(selector), { version: '2.11' }), []);
+      const diagnostics = validate(name, config(selector, gatewayClass), { version: '2.11' });
+      assert.deepEqual(diagnostics.map((item) => item.code), ['traefik-wrong-version']);
+      assert.match(String(diagnostics[0].message), /gatewayClass.*3\.8.*2\.11/);
+    });
+  }
+
+  it('keeps YAML documents separate and treats null as unset', () => {
+    const text = `providers:
+  kubernetesGateway:
+    labelSelector: app=web
+    gatewayClass:
+---
+providers:
+  kubernetesGateway:
+    labelSelector: null
+    gatewayClass: prod
+`;
+    assert.deepEqual(validate('traefik.yaml', text).map((item) => item.code), ['traefik-gateway-selector-deprecated']);
   });
 });
 

@@ -10,6 +10,8 @@ export interface Property {
   keyRange: Range;
   valueRange: Range;
   line: number;
+  /** Distinguishes independent configurations in a multi-document YAML stream. */
+  yamlDocumentIndex?: number;
   /** Kubernetes kind of the YAML document holding this property (CRD files only). */
   resourceKind?: string;
 }

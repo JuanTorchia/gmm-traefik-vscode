@@ -110,6 +110,8 @@ suite('traefik extension', () => {
 
   for (const relative of [
     'static/traefik.yml',
+    'gateway-provider/traefik.yml',
+    'gateway-provider/traefik.toml',
     'dynamic/routes.yml',
     'compose/docker-compose.yml',
     'kubernetes/ingressroute.yml',

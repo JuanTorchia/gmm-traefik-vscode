@@ -18,11 +18,32 @@ export function validateDocument(
   const diagnostics = [...document.syntaxDiagnostics];
   if (!settings.validate) return diagnostics;
   diagnostics.push(...validateCatalog(document, settings));
+  if (document.kind === 'static' && settings.version === '3.8') {
+    diagnostics.push(...validateGatewaySelection(document));
+  }
   diagnostics.push(...validateResources(document, settings, workspace));
   if (settings.tlsLint) diagnostics.push(...validateTls(document));
   if (settings.securityLint) diagnostics.push(...validateSecurity(document));
   if (settings.certificateDiagnostics) diagnostics.push(...certificateDiagnostics(document, workspaceRoots, settings.expiryWarningDays));
   return diagnostics;
+}
+
+function validateGatewaySelection(document: AnalyzedDocument): Diagnostic[] {
+  const selectors = new Map<number, Property>();
+  const classes = new Set<number>();
+  for (const property of document.properties) {
+    const [root, provider, option] = property.path;
+    if (property.path.length !== 3 || root !== 'providers' || provider !== 'kubernetesgateway') continue;
+    if (typeof property.value !== 'string' || property.value === '') continue;
+    const index = property.yamlDocumentIndex ?? 0;
+    if (option === 'labelselector') selectors.set(index, property);
+    if (option === 'gatewayclass') classes.add(index);
+  }
+  return Array.from(selectors, ([index, selector]) => classes.has(index)
+    ? issue(selector.keyRange, 'traefik-gateway-selector-conflict',
+      'Kubernetes Gateway options gatewayClass and labelSelector are mutually exclusive. Remove one of them.', DiagnosticSeverity.Error)
+    : issue(selector.keyRange, 'traefik-gateway-selector-deprecated',
+      'Kubernetes Gateway labelSelector is deprecated in Traefik 3.8. Set gatewayClass to the GatewayClass name and remove labelSelector.'));
 }
 
 function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {

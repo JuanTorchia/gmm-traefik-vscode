@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.2] - 2026-12-14
+
+- Report an error when both `providers.kubernetesGateway.gatewayClass` and `labelSelector` are non-empty in Traefik 3.8 YAML or TOML. Warn about a deprecated selector used alone and explain how to select a GatewayClass by name. Traefik 2.11 validation is unchanged.
+
 ## [0.4.1] - 2026-12-13
 
 - Fix false "Unknown Traefik label" warnings on indexed router labels such as `traefik.http.routers.<name>.tls.domains[0].main` and `.sans`, and show their hover documentation.

@@ -33,8 +33,13 @@ function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKin
   const parsed = parseAllDocuments(maskGoTemplates(text), { keepSourceTokens: true, uniqueKeys: false });
   const syntaxDiagnostics = parsed.flatMap((yamlDocument) => yamlDocument.errors.map((error) => diagnosticAtOffsets(document, error.pos[0], error.pos[1], error.message, 'traefik-syntax')));
   const properties: Property[] = [];
-  for (const yamlDocument of parsed) {
-    if (isMap(yamlDocument.contents)) walkYamlMap(yamlDocument.contents, [], [], document, properties);
+  for (const [index, yamlDocument] of parsed.entries()) {
+    if (!isMap(yamlDocument.contents)) continue;
+    const start = properties.length;
+    walkYamlMap(yamlDocument.contents, [], [], document, properties);
+    if (parsed.length > 1) {
+      for (let i = start; i < properties.length; i++) properties[i].yamlDocumentIndex = index;
+    }
   }
   return finish(document.uri, fileName, text, kind, properties, syntaxDiagnostics);
 }
