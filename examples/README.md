@@ -5,6 +5,7 @@ These commented configurations are intentionally small enough to study and reali
 | Scenario | File | What it demonstrates |
 | --- | --- | --- |
 | Static entry points and security lint | [`static/traefik.yml`](static/traefik.yml) | Entry points, API settings, certificate resolvers, hover, completion, and an expected insecure-dashboard diagnostic. |
+| Kubernetes Gateway provider (3.8) | [YAML](gateway-provider/traefik.yml) · [TOML](gateway-provider/traefik.toml) | Conflicting options in YAML and a deprecated selector in TOML. |
 | File-provider routing | [`dynamic/routes.yml`](dynamic/routes.yml) | Routers, services, middleware references, outline, navigation, and expected reference diagnostics. |
 | Docker labels | [`compose/docker-compose.yml`](compose/docker-compose.yml) | List-form labels, segment completion, router rules, service ports, middleware options, and an expected unknown-option diagnostic. |
 | Traefik CRD | [`kubernetes/ingressroute.yml`](kubernetes/ingressroute.yml) | Multi-document `Middleware` and `IngressRoute` resources, with completion and validation of middleware fields. |
@@ -12,3 +13,5 @@ These commented configurations are intentionally small enough to study and reali
 | Certificate inspection | [`certificates/routes.yml`](certificates/routes.yml) | `certFile`/`keyFile` hover, an expected safe key-mismatch diagnostic, and CertView CodeLens using local demo material. |
 
 `# EXPECT:` comments are executable documentation. CI opens these files with the installed extension and asserts the listed diagnostic codes.
+
+In Traefik 3.8, setting both `providers.kubernetesGateway.gatewayClass` and `labelSelector` to non-empty strings causes an error. A non-empty `labelSelector` alone still works with a warning. To [migrate](https://doc.traefik.io/traefik/v3.8/migrate/v3/#labelselector-option-deprecation), identify the GatewayClass you want, remove the selector and set `gatewayClass` to its name (for example, `prod`). A label expression such as `app=web` cannot be copied into the name field. Keep using `labelSelector` when targeting 2.11.

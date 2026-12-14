@@ -1,0 +1,6 @@
+# Traefik 3.8 rejects both options together. Remove labelSelector to watch prod by name.
+# EXPECT: traefik-gateway-selector-conflict
+providers:
+  kubernetesGateway:
+    labelSelector: app=web
+    gatewayClass: prod

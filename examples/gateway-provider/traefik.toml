@@ -1,0 +1,6 @@
+# Traefik 3.8 still accepts this selector. To migrate, choose a GatewayClass by name.
+# EXPECT: traefik-gateway-selector-deprecated
+[providers.kubernetesGateway]
+labelSelector = "app=web"
+# Remove labelSelector before enabling the following option.
+# gatewayClass = "prod"
