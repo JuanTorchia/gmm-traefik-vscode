@@ -6,6 +6,10 @@ import { splitLabelPath } from './catalog';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
+const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
+const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
+const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
+const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
 const LABEL_KEY_PATTERN = 'traefik\\.(?:[A-Za-z0-9_.\\[\\]-]|\\$\\{[^}\\r\\n]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*)+';
 const LIST_LABEL = new RegExp(`^\\s*-\\s*["']?(${LABEL_KEY_PATTERN})\\s*=\\s*(.*?)["']?\\s*$`, 'i');
 const MAP_LABEL = new RegExp(`^\\s*["']?(${LABEL_KEY_PATTERN})["']?\\s*:\\s*["']?(.*?)["']?\\s*$`, 'i');
@@ -25,11 +29,15 @@ export function analyzeDocument(document: TextDocument): AnalyzedDocument {
 export function classifyDocument(fileName: string, text: string): DocumentKind {
   const base = path.basename(fileName).toLowerCase();
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return 'static';
-  if (/^(?:docker-)?compose[^/]*\.ya?ml$/.test(base)) return /(?:^|["'\s-])traefik\./im.test(text) ? 'compose' : 'none';
+  if (COMPOSE_FILE.test(base) && isComposeWithTraefikLabels(text)) return 'compose';
   if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
   if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares)\./i.test(text)) return 'dynamic';
   if (/^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text)) return 'dynamic';
   return 'none';
+}
+
+function isComposeWithTraefikLabels(text: string): boolean {
+  return !KUBERNETES_API_VERSION.test(text) && COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text);
 }
 
 function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKind): AnalyzedDocument {

@@ -53,7 +53,8 @@
     "onLanguage:helm",
     "onLanguage:toml",
     "workspaceContains:**/traefik.{yml,yaml,toml}",
-    "workspaceContains:**/docker-compose*.yml"
+    "workspaceContains:**/docker-compose*.yml",
+    "workspaceContains:**/docker-stack*.yml"
   ],
   "contributes": {
     "configuration": {

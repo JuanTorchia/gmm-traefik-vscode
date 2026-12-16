@@ -4,6 +4,10 @@ import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } f
 import { COMMUNITY_COMMAND, createRatingPrompt, showCommunityLinks } from './community';
 
 const CERTVIEW_COMMAND = 'traefik.openInCertView';
+const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
+const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
+const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
+const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
 
@@ -41,8 +45,11 @@ export function activate(context: ExtensionContext): void {
   };
   if (window.activeTextEditor) consider(window.activeTextEditor.document.fileName, window.activeTextEditor.document.getText());
   context.subscriptions.push(workspace.onDidOpenTextDocument((doc) => consider(doc.fileName, doc.getText())));
-  void workspace.findFiles('**/{traefik.yml,traefik.yaml,traefik.toml,docker-compose*.yml,docker-compose*.yaml,compose*.yml,compose*.yaml}', '**/node_modules/**', 1)
-    .then((files) => { if (files.length > 0) void ensureStarted(); });
+  void workspace.findFiles(
+    '**/{traefik.yml,traefik.yaml,traefik.toml,docker-compose*.yml,docker-compose*.yaml,compose*.yml,compose*.yaml,docker-stack*.yml,docker-stack*.yaml,stack*.yml,stack*.yaml,*.stack.yml,*.stack.yaml,*.docker-stack.yml,*.docker-stack.yaml}',
+    '**/node_modules/**',
+    1,
+  ).then((files) => { if (files.length > 0) void ensureStarted(); });
 }
 
 export function deactivate(): PromiseLike<void> | undefined {
@@ -52,7 +59,7 @@ export function deactivate(): PromiseLike<void> | undefined {
 export function isTraefikDocument(fileName: string, text: string): boolean {
   const base = path.basename(fileName).toLowerCase();
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return true;
-  if (/^(?:docker-)?compose[^/]*\.ya?ml$/.test(base)) return /(?:^|["'\s-])traefik\./im.test(text);
+  if (COMPOSE_FILE.test(base) && !KUBERNETES_API_VERSION.test(text) && COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text)) return true;
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*traefik\.io\/[^ \t#]+[ \t]*$/m.test(text) && /^[ \t]*kind[ \t]*:[ \t]*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)[ \t]*$/m.test(text)) return true;
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*gateway\.networking\.k8s\.io\/(?:v1|v1beta1)[ \t]*$/m.test(text)
     && /^[ \t]*kind[ \t]*:[ \t]*(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)[ \t]*$/m.test(text)) return true;
@@ -71,6 +78,10 @@ function createClient(context: ExtensionContext): LanguageClient {
       { scheme: 'file', pattern: '**/traefik.toml' },
       { scheme: 'file', pattern: '**/docker-compose*.yml' }, { scheme: 'file', pattern: '**/docker-compose*.yaml' },
       { scheme: 'file', pattern: '**/compose*.yml' }, { scheme: 'file', pattern: '**/compose*.yaml' },
+      { scheme: 'file', pattern: '**/docker-stack*.yml' }, { scheme: 'file', pattern: '**/docker-stack*.yaml' },
+      { scheme: 'file', pattern: '**/stack*.yml' }, { scheme: 'file', pattern: '**/stack*.yaml' },
+      { scheme: 'file', pattern: '**/*.stack.yml' }, { scheme: 'file', pattern: '**/*.stack.yaml' },
+      { scheme: 'file', pattern: '**/*.docker-stack.yml' }, { scheme: 'file', pattern: '**/*.docker-stack.yaml' },
       { scheme: 'file', language: 'yaml' }, { scheme: 'untitled', language: 'yaml' },
       { scheme: 'file', language: 'helm' }, { scheme: 'untitled', language: 'helm' },
       { scheme: 'file', language: 'toml' }, { scheme: 'untitled', language: 'toml' },

@@ -419,3 +419,94 @@ describe('Docker Compose interpolated labels', () => {
     assert.ok(!undefinedRefs.some((msg) => msg.includes('${APP}-auth')));
   });
 });
+
+describe('Docker Swarm stack files', () => {
+  const stackWithTypo = `services:
+  web:
+    image: traefik/whoami
+    deploy:
+      replicas: 2
+      labels:
+        - "traefik.enable=true"
+        - "traefik.swarm.network=proxy"
+        - "traefik.http.routers.web.rule=Host(\`example.com\`)"
+        - "traefik.http.routers.web.entrypoint=websecure"
+        - "traefik.http.routers.web.service=web"
+        - "traefik.http.services.web.loadbalancer.server.port=80"
+`;
+
+  it('validates deploy.labels in Swarm stack files just like docker-compose.yml', () => {
+    const composeBaseline = validate('docker-compose.yml', stackWithTypo).map((d) => d.code);
+    assert.deepEqual(composeBaseline, ['traefik-unknown-key']);
+
+    for (const name of [
+      'docker-stack.yml',
+      'docker-stack.yaml',
+      'docker-stack.prod.yml',
+      'stack.yml',
+      'stack.yaml',
+      'stack-prod.yaml',
+      'app.stack.yml',
+      'app.stack.yaml',
+      'app.docker-stack.yml',
+      'app.docker-stack.yaml',
+    ]) {
+      assert.equal(classifyDocument(`/workspace/${name}`, stackWithTypo), 'compose', name);
+      const diagnostics = validate(name, stackWithTypo);
+      assert.deepEqual(diagnostics.map((d) => d.code), ['traefik-unknown-key'], name);
+    }
+  });
+
+  it('accepts valid Swarm deploy.labels in map and list syntax and provides hover and completion', () => {
+    const validStack = `services:
+  web:
+    image: traefik/whoami
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.swarm.network: proxy
+        traefik.swarm.lbswarm: "true"
+        traefik.http.routers.web.rule: Host(\`example.com\`)
+        traefik.http.routers.web.entrypoints: websecure
+        traefik.http.routers.web.service: web
+        traefik.http.services.web.loadbalancer.server.port: "80"
+`;
+    const state = analyze('docker-stack.yml', validStack);
+    assert.equal(state.kind, 'compose');
+    assert.equal(state.properties.length, 7);
+    assert.deepEqual(validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/workspace']), []);
+    const hover = provideHover(state, { line: 6, character: 16 }, DEFAULT_SETTINGS);
+    assert.ok(hover && typeof hover.contents === 'object' && 'value' in hover.contents);
+    assert.match(hover.contents.value, /traefik\.swarm\.network/);
+
+    const doc = TextDocument.create(
+      'file:///workspace/stack.yml',
+      'yaml',
+      1,
+      'services:\n  web:\n    deploy:\n      labels:\n        - "traefik.swarm.net',
+    );
+    const items = provideCompletions(analyzeDocument(doc), doc, { line: 4, character: 28 }, DEFAULT_SETTINGS);
+    assert.ok(items.some((item) => item.label === 'network'), items.map((item) => item.label).join(', '));
+  });
+
+  it('does not capture non-Compose YAML or stack files without Traefik labels', () => {
+    assert.equal(classifyDocument('/workspace/docker-stack.yml', 'services:\n  web:\n    image: nginx\n    deploy:\n      labels:\n        com.example.role: web\n'), 'none');
+    assert.equal(classifyDocument('/workspace/stack.yml', 'services:\n  web:\n    image: nginx\n'), 'none');
+    assert.equal(classifyDocument('/workspace/stack.yaml', 'resolver: lts-22.0\npackages:\n  - .\n'), 'none');
+    assert.equal(
+      classifyDocument('/workspace/stack.yml', "AWSTemplateFormatVersion: '2010-09-09'\nDescription: Routes via traefik.example.com\nResources:\n  Bucket:\n    Type: AWS::S3::Bucket\n"),
+      'none',
+    );
+    assert.equal(classifyDocument('/workspace/stack.yml', 'domains:\n  - traefik.example.com\n'), 'none');
+    assert.equal(
+      classifyDocument('/workspace/stack.yml', 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  labels:\n    traefik.example/role: proxy\n'),
+      'none',
+    );
+    assert.equal(
+      classifyDocument('/workspace/stack.yml', 'apiVersion: traefik.io/v1alpha1\nkind: IngressRoute\nmetadata:\n  name: app\n'),
+      'kubernetes',
+    );
+    assert.equal(classifyDocument('/workspace/stackdriver.yml', 'services:\n  web:\n    labels:\n      - traefik.enable=true\n'), 'none');
+    assert.equal(classifyDocument('/workspace/haystack.yml', 'services:\n  web:\n    labels:\n      - traefik.enable=true\n'), 'none');
+  });
+});
