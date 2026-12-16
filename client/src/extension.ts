@@ -8,6 +8,9 @@ const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]
 const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
 const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
 const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
+const YAML_DOCUMENT_BOUNDARY = /^(?:---|\.\.\.)(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$/m;
+const GATEWAY_API_VERSION = /^[ \t]*apiVersion[ \t]*:[ \t]*(?:"gateway\.networking\.k8s\.io\/(?:v1|v1beta1)"|'gateway\.networking\.k8s\.io\/(?:v1|v1beta1)'|gateway\.networking\.k8s\.io\/(?:v1|v1beta1))(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$/m;
+const GATEWAY_KIND = /^[ \t]*kind[ \t]*:[ \t]*(?:"(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)"|'(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)'|(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy))(?:[ \t]+#[^\r\n]*)?[ \t]*\r?$/m;
 let client: LanguageClient | undefined;
 let starting: Promise<void> | undefined;
 
@@ -61,8 +64,7 @@ export function isTraefikDocument(fileName: string, text: string): boolean {
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return true;
   if (COMPOSE_FILE.test(base) && !KUBERNETES_API_VERSION.test(text) && COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text)) return true;
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*traefik\.io\/[^ \t#]+[ \t]*$/m.test(text) && /^[ \t]*kind[ \t]*:[ \t]*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)[ \t]*$/m.test(text)) return true;
-  if (/^[ \t]*apiVersion[ \t]*:[ \t]*gateway\.networking\.k8s\.io\/(?:v1|v1beta1)[ \t]*$/m.test(text)
-    && /^[ \t]*kind[ \t]*:[ \t]*(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)[ \t]*$/m.test(text)) return true;
+  if (text.split(YAML_DOCUMENT_BOUNDARY).some((doc) => GATEWAY_API_VERSION.test(doc) && GATEWAY_KIND.test(doc))) return true;
   return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|serversTransports|certificates|options):\s*$/m.test(text);
 }
 

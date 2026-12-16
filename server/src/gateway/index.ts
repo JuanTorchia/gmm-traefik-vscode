@@ -68,8 +68,21 @@ export interface GatewayDocument {
 const catalog = schemaJson as SchemaCatalog;
 
 export function isGatewayYaml(text: string): boolean {
-  return /^[ \t]*apiVersion[ \t]*:[ \t]*["']?gateway\.networking\.k8s\.io\/(?:v1|v1beta1)["']?[ \t]*$/m.test(text)
-    && /^[ \t]*kind[ \t]*:[ \t]*["']?(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)["']?[ \t]*$/m.test(text);
+  try {
+    for (const parsed of parseAllDocuments(maskHelmTemplates(text), { uniqueKeys: false })) {
+      if (parsed.errors.length > 0) continue;
+      const data = parsed.toJS() as unknown;
+      if (!isRecord(data)) continue;
+      const apiVersion = stringValue(data.apiVersion);
+      const kind = stringValue(data.kind);
+      if (!apiVersion || !kind) continue;
+      const [group, version] = apiVersion.split('/');
+      if (group === GROUP && VERSIONS.has(version) && GATEWAY_KINDS.has(kind)) return true;
+    }
+  } catch {
+    // Detection must not make an invalid or hostile YAML document crash the language server.
+  }
+  return false;
 }
 
 export function scanGatewayDocument(document: TextDocument): GatewayDocument {

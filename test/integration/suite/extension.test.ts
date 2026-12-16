@@ -87,7 +87,7 @@ suite('traefik extension', () => {
   test('validates and completes Gateway API YAML', async () => {
     const broken = await vscode.workspace.openTextDocument({
       language: 'yaml',
-      content: 'apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway\nmetadata:\n  name: edge\nspec:\n  gatewayClassName: example\n  listeners:\n    - name: https\n      protocol: HTTPS\n      port: 443\n',
+      content: 'apiVersion: gateway.networking.k8s.io/v1 # version\nkind: Gateway # entry\nmetadata:\n  name: edge\nspec:\n  gatewayClassName: example\n  listeners:\n    - name: https\n      protocol: HTTPS\n      port: 443\n',
     });
     await vscode.window.showTextDocument(broken);
     const diagnostics = await waitFor(
@@ -98,7 +98,7 @@ suite('traefik extension', () => {
 
     const partial = await vscode.workspace.openTextDocument({
       language: 'yaml',
-      content: 'apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: route\nspec:\n  ',
+      content: 'apiVersion: "gateway.networking.k8s.io/v1" # version\nkind: "HTTPRoute" # route\nmetadata:\n  name: route\nspec:\n  ',
     });
     await vscode.window.showTextDocument(partial);
     const completions = await waitFor(
