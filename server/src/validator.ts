@@ -1,5 +1,5 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { crdCatalogPath, getEntries, isKnownPath, normalizeCatalogPath } from './catalog';
+import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownPath, normalizeCatalogPath } from './catalog';
 import { AnalyzedDocument, Property, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 
@@ -102,18 +102,20 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     if (resource.properties.get('rule')?.length && (resource.properties.get('rule')?.length ?? 0) > 1) {
       diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
     }
+    const allowInterpolation = document.kind === 'compose';
     if (rule) diagnostics.push(...validateRule(rule, resource, settings));
-    if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service'));
+    if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service', allowInterpolation));
     for (const middleware of values(first(resource, 'middlewares'))) {
-      diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware'));
+      diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware', allowInterpolation));
     }
     for (const entryPoint of values(first(resource, 'entrypoints'))) {
+      if (allowInterpolation && hasComposeInterpolation(entryPoint)) continue;
       if (workspace.entryPoints.size > 0 && !workspace.entryPoints.has(entryPoint.toLowerCase())) {
         diagnostics.push(issue(first(resource, 'entrypoints')!.valueRange, 'traefik-undefined-entrypoint', `EntryPoint “${entryPoint}” is not defined in the workspace.`, DiagnosticSeverity.Information));
       }
     }
     const resolver = first(resource, 'tls.certresolver');
-    if (resolver && workspace.certificateResolvers.size > 0 && !workspace.certificateResolvers.has(resolver.valueText.toLowerCase())) {
+    if (resolver && !(allowInterpolation && hasComposeInterpolation(resolver.valueText)) && workspace.certificateResolvers.size > 0 && !workspace.certificateResolvers.has(resolver.valueText.toLowerCase())) {
       diagnostics.push(issue(resolver.valueRange, 'traefik-undefined-certresolver', `Certificate resolver “${resolver.valueText}” is not defined in the workspace.`, DiagnosticSeverity.Information));
     }
   }
@@ -160,8 +162,9 @@ function validateReference(
   protocol: string,
   definitions: Map<string, Set<string>>,
   type: string,
+  allowInterpolation: boolean,
 ): Diagnostic[] {
-  return validateReferenceValue(property.valueText, property, protocol, definitions, type);
+  return validateReferenceValue(property.valueText, property, protocol, definitions, type, allowInterpolation);
 }
 
 function validateReferenceValue(
@@ -170,9 +173,11 @@ function validateReferenceValue(
   protocol: string,
   definitions: Map<string, Set<string>>,
   type: string,
+  allowInterpolation: boolean,
 ): Diagnostic[] {
   const value = raw.trim();
   if (!value || value.includes('@') || ['noop@internal', 'api@internal', 'ping@internal'].includes(value.toLowerCase())) return [];
+  if (allowInterpolation && hasComposeInterpolation(value)) return [];
   const known = definitions.get(protocol);
   if (known?.has(value.toLowerCase())) return [];
   return [issue(property.valueRange, `traefik-undefined-${type}`, `Referenced ${type} “${value}” is not defined in the workspace.`, DiagnosticSeverity.Information)];

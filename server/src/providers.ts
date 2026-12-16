@@ -10,7 +10,7 @@ import {
   TextEdit,
 } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { completionChildren, crdCatalogPath, findEntry, getEntries, keyCasing, normalizeCatalogPath } from './catalog';
+import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, keyCasing, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { positionContains } from './analyzer';
 import { AnalyzedDocument, ServerSettings, WorkspaceDefinitions } from './model';
 
@@ -118,15 +118,15 @@ function labelCompletions(line: string, position: Position, settings: ServerSett
   const lower = line.toLowerCase();
   const start = lower.lastIndexOf('traefik.');
   if (start < 0) return [];
-  const typed = lower.slice(start).replace(/[=:].*$/, '');
-  const segments = typed.split('.');
+  const typed = stripLabelValue(lower.slice(start));
+  const segments = splitLabelPath(typed);
   const fragment = segments.pop() ?? '';
   const entries = getEntries(settings.version, 'labels');
   const candidates = new Set<string>();
   for (const entry of entries) {
     const parts = entry.path.split('.');
     if (parts.length <= segments.length) continue;
-    const prefixMatches = segments.every((part, index) => parts[index] === part || parts[index] === '_name_');
+    const prefixMatches = segments.every((part, index) => parts[index] === part || parts[index] === '_name_' || hasComposeInterpolation(part));
     if (!prefixMatches) continue;
     const child = parts[segments.length];
     if (!['_name_', '_index_', '**'].includes(child) && child.startsWith(fragment)) candidates.add(child);
@@ -139,6 +139,21 @@ function labelCompletions(line: string, position: Position, settings: ServerSett
     detail: `Traefik ${settings.version} label segment`,
     textEdit: TextEdit.replace(range, candidate),
   }));
+}
+
+function stripLabelValue(text: string): string {
+  let braceDepth = 0;
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === '$' && text[index + 1] === '{') {
+      braceDepth += 1;
+      index += 1;
+    } else if (text[index] === '}' && braceDepth > 0) {
+      braceDepth -= 1;
+    } else if (braceDepth === 0 && (text[index] === '=' || text[index] === ':')) {
+      return text.slice(0, index);
+    }
+  }
+  return text;
 }
 
 function inferYamlParent(text: string, lineNumber: number, currentLine: string): string[] {

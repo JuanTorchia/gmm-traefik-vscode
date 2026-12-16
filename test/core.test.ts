@@ -6,7 +6,7 @@ import { Diagnostic, DiagnosticSeverity } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument, classifyDocument } from '../server/src/analyzer';
 import { AnalyzedDocument, DEFAULT_SETTINGS, ServerSettings } from '../server/src/model';
-import { collectWorkspaceDefinitions, provideCompletions, provideSymbols } from '../server/src/providers';
+import { collectWorkspaceDefinitions, provideCompletions, provideHover, provideSymbols } from '../server/src/providers';
 import { validateDocument } from '../server/src/validator';
 
 function analyze(name: string, text: string): AnalyzedDocument {
@@ -285,5 +285,137 @@ describe('completion edit ranges', () => {
     const compress = items.find((item) => item.label.toLowerCase() === 'compress');
     assert.ok(compress);
     assert.deepEqual(compress.range, { start: { line: 3, character: 6 }, end: { line: 3, character: 10 } });
+  });
+});
+
+describe('Docker Compose interpolated labels', () => {
+  it('parses interpolated keys and suppresses false undefined-reference diagnostics', () => {
+    const text = `services:
+  whoami:
+    image: traefik/whoami
+    labels:
+      - "traefik.http.routers.whoami.middlewares=\${COMPOSE_PROJECT_NAME}-auth"
+      - "traefik.http.routers.whoami.service=\${COMPOSE_PROJECT_NAME}-svc"
+      - "traefik.http.middlewares.\${COMPOSE_PROJECT_NAME}-auth.basicauth.users=\${BASIC_AUTH}"
+      - "traefik.http.services.\${COMPOSE_PROJECT_NAME}-svc.loadbalancer.server.port=80"
+`;
+    const state = analyze('compose.yaml', text);
+    assert.equal(state.kind, 'compose');
+    assert.equal(state.properties.length, 4);
+    const diagnostics = validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/workspace']);
+    assert.deepEqual(diagnostics, []);
+  });
+
+  it('captures all labels from secret-santa and jam style compose files without false positives', () => {
+    const secretSanta = `services:
+  frontend:
+    image: app
+    labels:
+      - "traefik.enable=true"
+      - "project-name=\${PROJECT_NAME}"
+      - "traefik.http.routers.\${PROJECT_NAME}-frontend.rule=Host(\${PROJECT_DOMAINS})"
+      - "traefik.http.routers.\${PROJECT_NAME}-frontend.tls=true"
+      - "traefik.http.routers.\${PROJECT_NAME}-frontend-unsecure.rule=Host(\${PROJECT_DOMAINS})"
+      - "traefik.http.routers.\${PROJECT_NAME}-frontend-unsecure.middlewares=redirect-to-https@file"
+`;
+    const santaState = analyze('docker-compose.yml', secretSanta);
+    assert.equal(santaState.properties.length, 5);
+    assert.deepEqual(validateDocument(santaState, DEFAULT_SETTINGS, collectWorkspaceDefinitions([santaState]), ['/workspace']), []);
+    const hover = provideHover(santaState, { line: 6, character: 20 }, DEFAULT_SETTINGS);
+    assert.ok(hover && typeof hover.contents === 'object' && 'value' in hover.contents);
+    assert.match(hover.contents.value, /traefik\.http\.routers\.\$\{PROJECT_NAME\}-frontend\.rule/);
+
+    const jam = `services:
+  grafana:
+    labels:
+      - traefik.http.routers.grafana.rule=(Host(\`\${JAM_HOST}\`) && PathPrefix(\`/_/grafana\`))
+      - traefik.http.routers.grafana.tls=true
+      - traefik.http.routers.grafana.tls.certresolver=letsencrypt
+      - traefik.enable=true
+  ui:
+    labels:
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_ui.rule=Host(\`\${JAM_HOST}\`)
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_ui.tls=true
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_ui.tls.certresolver=letsencrypt
+      - traefik.enable=true
+  pantry:
+    labels:
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_pantry.rule=(Host(\`\${JAM_HOST}\`) && PathPrefix(\`/_/pantry\`))
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_pantry.middlewares=\${COMPOSE_PROJECT_NAME}_pantry_stripprefix
+      - traefik.http.middlewares.\${COMPOSE_PROJECT_NAME}_pantry_stripprefix.stripprefix.prefixes=/_/pantry
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_pantry.tls=true
+      - traefik.http.routers.\${COMPOSE_PROJECT_NAME}_pantry.tls.certresolver=letsencrypt
+      - traefik.enable=true
+  traefik:
+    labels:
+      - traefik.http.routers.http-catchall.rule=HostRegexp(\`.+\`)
+      - traefik.http.routers.http-catchall.entrypoints=web
+      - traefik.http.routers.http-catchall.middlewares=redirect-to-https@docker
+      - traefik.http.middlewares.redirect-to-https.redirectscheme.scheme=https
+      - traefik.enable=true
+`;
+    const jamState = analyze('docker-compose.yml', jam);
+    assert.equal(jamState.properties.length, 19);
+    const jamDiagnostics = validateDocument(jamState, DEFAULT_SETTINGS, collectWorkspaceDefinitions([jamState]), ['/workspace']);
+    assert.deepEqual(jamDiagnostics, []);
+  });
+
+  it('supports map syntax, default values with dots/colons, wildcard segments, workspace refs, and completions', () => {
+    const text = `services:
+  app:
+    labels:
+      "traefik.http.routers.\${APP:-web.prod}.rule": "Host(\`\${DOMAIN:-example.com}\`)"
+      traefik.http.routers.\${APP:-web.prod}.tls.domains[\${IDX}].main: example.com
+      traefik.\${PROTO}.routers.\${APP}.rule: Host(\`example.com\`)
+      traefik.http.routers.app.entrypoints: \${TRAEFIK_ENTRYPOINT}
+      traefik.http.routers.app.tls.certresolver: \${CERT_RESOLVER}
+      traefik.http.routers.app.service: \${DYNAMIC_SVC}
+      traefik.http.routers.app.middlewares: \${DYNAMIC_MW}
+`;
+    const staticDoc = analyze('traefik.yml', 'entryPoints:\n  web:\n    address: ":80"\ncertificatesResolvers:\n  le:\n    acme:\n      email: ops@example.com\n');
+    const composeDoc = analyze('docker-compose.yml', text);
+    assert.equal(composeDoc.properties.length, 7);
+    const definitions = collectWorkspaceDefinitions([staticDoc, composeDoc]);
+    assert.deepEqual(validateDocument(composeDoc, DEFAULT_SETTINGS, definitions, ['/workspace']), []);
+
+    const completionDoc = TextDocument.create(
+      'file:///workspace/docker-compose.yml',
+      'yaml',
+      1,
+      'services:\n  app:\n    labels:\n      - "traefik.http.routers.${APP:-web}.r',
+    );
+    const items = provideCompletions(analyzeDocument(completionDoc), completionDoc, { line: 3, character: 44 }, DEFAULT_SETTINGS);
+    assert.ok(items.some((item) => item.label === 'rule'), items.map((item) => item.label).join(', '));
+  });
+
+  it('still catches typos in static segments and truly missing static references', () => {
+    const text = `services:
+  app:
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.valid.rule=Host(\`valid.example.com\`)"
+      - "traefik.http.routers.valid.service=valid"
+      - "traefik.http.services.valid.loadbalancer.server.port=80"
+      - "traefik.http.routers.\${APP}.entrypoint=web"
+      - "traefik.http.routers.\${APP}.tls.domains[\${IDX}].mian=example.com"
+      - "traefik.http.middlewares.\${APP}-auth.basicauth.userz=admin:hash"
+      - "traefik.http.routers.\${APP}.middlewares=\${APP}-auth,missing-mw"
+      - "traefik.http.routers.\${APP}.service=missing-svc"
+      - "traefik.http.routers.escaped.middlewares=$$not-interpolated"
+`;
+    const state = analyze('docker-compose.yml', text);
+    assert.equal(state.properties.length, 10);
+    const diagnostics = validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/workspace']);
+    const unknownKeys = diagnostics.filter((item) => item.code === 'traefik-unknown-key').map((item) => String(item.message));
+    assert.equal(unknownKeys.length, 3, unknownKeys.join('\n'));
+    assert.ok(unknownKeys.some((msg) => msg.includes('entrypoint')));
+    assert.ok(unknownKeys.some((msg) => msg.includes('mian')));
+    assert.ok(unknownKeys.some((msg) => msg.includes('userz')));
+    const undefinedRefs = diagnostics.filter((item) => String(item.code).startsWith('traefik-undefined-')).map((item) => String(item.message));
+    assert.equal(undefinedRefs.length, 3, undefinedRefs.join('\n'));
+    assert.ok(undefinedRefs.some((msg) => msg.includes('missing-mw')));
+    assert.ok(undefinedRefs.some((msg) => msg.includes('missing-svc')));
+    assert.ok(undefinedRefs.some((msg) => msg.includes('$$not-interpolated')));
+    assert.ok(!undefinedRefs.some((msg) => msg.includes('${APP}-auth')));
   });
 });

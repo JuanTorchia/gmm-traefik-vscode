@@ -2,9 +2,13 @@ import * as path from 'node:path';
 import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, YAMLMap, YAMLSeq } from 'yaml';
+import { splitLabelPath } from './catalog';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
+const LABEL_KEY_PATTERN = 'traefik\\.(?:[A-Za-z0-9_.\\[\\]-]|\\$\\{[^}\\r\\n]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*)+';
+const LIST_LABEL = new RegExp(`^\\s*-\\s*["']?(${LABEL_KEY_PATTERN})\\s*=\\s*(.*?)["']?\\s*$`, 'i');
+const MAP_LABEL = new RegExp(`^\\s*["']?(${LABEL_KEY_PATTERN})["']?\\s*:\\s*["']?(.*?)["']?\\s*$`, 'i');
 
 export function analyzeDocument(document: TextDocument): AnalyzedDocument {
   const text = document.getText();
@@ -147,7 +151,7 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
     const line = lines[lineNumber];
     const label = extractLabel(line);
     if (!label) continue;
-    const pathParts = label.key.split('.');
+    const pathParts = splitLabelPath(label.key);
     const keyStart = line.toLowerCase().indexOf(label.key.toLowerCase());
     const valueStart = line.indexOf(label.value, keyStart + label.key.length);
     properties.push(propertyFromLine(
@@ -253,9 +257,9 @@ function collectCertificates(properties: Property[]): CertificateReference[] {
 }
 
 function extractLabel(line: string): { key: string; value: string } | undefined {
-  const list = /^\s*-\s*["']?(traefik\.[A-Za-z0-9_.[\]-]+)\s*=\s*(.*?)["']?\s*$/i.exec(line);
+  const list = LIST_LABEL.exec(line);
   if (list) return { key: list[1], value: trimQuote(list[2]) };
-  const map = /^\s*["']?(traefik\.[A-Za-z0-9_.[\]-]+)["']?\s*:\s*["']?(.*?)["']?\s*$/i.exec(line);
+  const map = MAP_LABEL.exec(line);
   return map ? { key: map[1], value: trimQuote(map[2]) } : undefined;
 }
 
