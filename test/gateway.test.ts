@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { GatewayDocument, provideGatewayHover, scanGatewayDocument, validateGatewayDocument } from '../server/src/gateway';
+import { GatewayDocument, isGatewayYaml, provideGatewayCompletions, provideGatewayHover, scanGatewayDocument, validateGatewayDocument } from '../server/src/gateway';
 
 function scan(text: string, name = 'gateway.yaml'): { document: TextDocument; state: GatewayDocument } {
   const document = TextDocument.create(`file:///workspace/${name}`, 'yaml', 1, text);
@@ -9,6 +9,61 @@ function scan(text: string, name = 'gateway.yaml'): { document: TextDocument; st
 }
 
 describe('Gateway API support', () => {
+  const gatewayWithTls = (apiSuffix: string, kindSuffix: string, quote = ''): string => `apiVersion: ${quote}gateway.networking.k8s.io/v1${quote}${apiSuffix}
+kind: ${quote}Gateway${quote}${kindSuffix}
+metadata:
+  name: edge
+spec:
+  gatewayClassName: example
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+`;
+
+  it('recognizes inline comments on either Gateway discriminator and preserves TLS diagnostics', () => {
+    const variants = [
+      ['without comments', '', ''],
+      ['kind comment', '', ' # entry'],
+      ['apiVersion comment', ' # version', ''],
+      ['both comments', ' # version', ' # entry'],
+    ] as const;
+
+    for (const [name, apiSuffix, kindSuffix] of variants) {
+      const text = gatewayWithTls(apiSuffix, kindSuffix);
+      assert.equal(isGatewayYaml(text), true, name);
+      const state = scan(text, `${name.replaceAll(' ', '-')}.yaml`).state;
+      assert.deepEqual(validateGatewayDocument(state, [state]).map((item) => String(item.code)), ['gateway-tls-certificate-required'], name);
+    }
+  });
+
+  it('accepts quoted discriminators and valid YAML document separators', () => {
+    for (const quote of ['"', "'"]) {
+      const text = `--- # document start\n${gatewayWithTls(' # version', ' # entry', quote)}... # document end\n`;
+      assert.equal(isGatewayYaml(text), true, `${quote}quoted values`);
+      assert.equal(scan(text).state.resources.length, 1, `${quote}quoted values`);
+    }
+  });
+
+  it('does not claim comments, foreign groups, hash-bearing values, or split documents', () => {
+    const controls = {
+      'commented keys': '# apiVersion: gateway.networking.k8s.io/v1\n# kind: Gateway\n',
+      'foreign group': 'apiVersion: gateway.example.io/v1\nkind: Gateway\n',
+      'hash inside quoted apiVersion': 'apiVersion: "gateway.networking.k8s.io/v1#preview"\nkind: Gateway\n',
+      'hash inside quoted kind': 'apiVersion: gateway.networking.k8s.io/v1\nkind: "Gateway#preview"\n',
+      'unseparated hash is scalar content': 'apiVersion: gateway.networking.k8s.io/v1\nkind: Gateway#entry\n',
+      'discriminators in separate documents': 'apiVersion: gateway.networking.k8s.io/v1\n---\nkind: Gateway\n',
+    };
+    for (const [name, text] of Object.entries(controls)) assert.equal(isGatewayYaml(text), false, name);
+  });
+
+  it('provides Gateway schema completion when discriminators have comments', () => {
+    const text = `${gatewayWithTls(' # version', ' # entry')}  `;
+    const { document, state } = scan(text);
+    const completions = provideGatewayCompletions(state, document, document.positionAt(text.length));
+    assert.ok(completions.some((item) => item.label === 'addresses'));
+  });
+
   it('detects v1 and v1beta1 resources and provides official-schema hover', () => {
     const { document, state } = scan(`apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway

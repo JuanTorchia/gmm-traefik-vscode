@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3] - 2026-12-16
+
+- Parse Docker Compose labels containing `${VAR}` interpolation in keys and values, treating interpolated segments as wildcards while still flagging typos in static segments and truly undefined static references.
+- Detect and validate Docker Swarm stack files (`docker-stack*.y(a)ml`, `stack*.y(a)ml`, `*.stack.y(a)ml`, `*.docker-stack.y(a)ml`) including `deploy.labels`, without claiming non-Compose YAML.
+- Generate the Traefik 3.8 HTTP and TCP `serversTransports` catalog with completion, hover and unknown-key detection (including `peerCertSANs`), and warn when the deprecated `peerCertURI` option is used in Traefik 3.8.
+- Detect Kubernetes Gateway API YAML manifests when `apiVersion` or `kind` carries inline YAML comments or quotes, without matching across document separators.
+
 ## [0.4.2] - 2026-12-14
 
 - Report an error when both `providers.kubernetesGateway.gatewayClass` and `labelSelector` are non-empty in Traefik 3.8 YAML or TOML. Warn about a deprecated selector used alone and explain how to select a GatewayClass by name. Traefik 2.11 validation is unchanged.

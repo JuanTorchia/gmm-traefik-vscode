@@ -30,12 +30,10 @@ const COMMON_DYNAMIC: CatalogEntry[] = entries([
   'http.services._name_.loadbalancer.sticky.**', 'http.services._name_.loadbalancer.responseforwarding.**',
   'http.services._name_.weighted.**', 'http.services._name_.mirroring.**', 'http.services._name_.failover.**',
   'http.middlewares', 'http.middlewares._name_', 'http.middlewares._name_.plugin', 'http.middlewares._name_.plugin.**',
-  'http.serverstransports', 'http.serverstransports._name_.**',
   'tcp', 'tcp.routers', 'tcp.routers._name_', 'tcp.routers._name_.rule', 'tcp.routers._name_.entrypoints',
   'tcp.routers._name_.middlewares', 'tcp.routers._name_.service', 'tcp.routers._name_.priority', 'tcp.routers._name_.tls.**',
   'tcp.services', 'tcp.services._name_', 'tcp.services._name_.loadbalancer.**', 'tcp.services._name_.weighted.**',
   'tcp.middlewares', 'tcp.middlewares._name_',
-  'tcp.serverstransports', 'tcp.serverstransports._name_.**',
   'udp', 'udp.routers', 'udp.routers._name_', 'udp.routers._name_.entrypoints', 'udp.routers._name_.service',
   'udp.services', 'udp.services._name_', 'udp.services._name_.loadbalancer.**', 'udp.services._name_.weighted.**',
   'tls', 'tls.certificates', 'tls.certificates._index_', 'tls.certificates._index_.certfile', 'tls.certificates._index_.keyfile',
@@ -118,9 +116,37 @@ export function completionChildren(entriesToSearch: CatalogEntry[], parent: stri
   return [...result].sort();
 }
 
-/** Splits label list indexes (`domains[0]`) into their own segment, as YAML sequences are. */
+const COMPOSE_INTERPOLATION = /(?:^|[^$])(?:\$\$)*\$(?:\{[^}\r\n]+\}|[A-Za-z_][A-Za-z0-9_]*)/;
+
+export function hasComposeInterpolation(value: string): boolean {
+  return COMPOSE_INTERPOLATION.test(value);
+}
+
+/** Splits a label key on dots while keeping `${VAR:-a.b}` expressions intact. */
+export function splitLabelPath(key: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let braceDepth = 0;
+  for (let index = 0; index < key.length; index += 1) {
+    if (key[index] === '$' && key[index + 1] === '{') {
+      braceDepth += 1;
+      index += 1;
+    } else if (key[index] === '}' && braceDepth > 0) {
+      braceDepth -= 1;
+    } else if (key[index] === '.' && braceDepth === 0) {
+      parts.push(key.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(key.slice(start));
+  return parts;
+}
+
+/** Splits label list indexes (`domains[0]`, `domains[${IDX}]`) into their own segment, as YAML sequences are. */
 export function normalizeCatalogPath(path: string[]): string[] {
-  return path.flatMap((part) => part.toLowerCase().replace(/\[(\d+)\]/g, '.$1').split('.'));
+  return path.flatMap((part) => splitLabelPath(
+    part.toLowerCase().replace(/\[(\d+|\$\{[^}\r\n]+\}|\$[a-z_][a-z0-9_]*)\]/g, '.$1'),
+  ));
 }
 
 function prefixMatches(pattern: string[], actual: string[]): boolean {
@@ -135,6 +161,7 @@ function matchPattern(pattern: string[], actual: string[]): boolean {
 
 function segmentMatches(pattern: string | undefined, actual: string): boolean {
   if (!pattern) return false;
+  if (hasComposeInterpolation(actual)) return true;
   if (pattern === '_name_') return actual.length > 0;
   if (pattern === '_index_') return /^\d+$|^n$/i.test(actual);
   return pattern.toLowerCase() === actual.toLowerCase();
