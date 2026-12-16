@@ -63,7 +63,7 @@ export function isTraefikDocument(fileName: string, text: string): boolean {
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*traefik\.io\/[^ \t#]+[ \t]*$/m.test(text) && /^[ \t]*kind[ \t]*:[ \t]*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)[ \t]*$/m.test(text)) return true;
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*gateway\.networking\.k8s\.io\/(?:v1|v1beta1)[ \t]*$/m.test(text)
     && /^[ \t]*kind[ \t]*:[ \t]*(?:GatewayClass|Gateway|HTTPRoute|GRPCRoute|TLSRoute|ReferenceGrant|BackendTLSPolicy)[ \t]*$/m.test(text)) return true;
-  return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text);
+  return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|serversTransports|certificates|options):\s*$/m.test(text);
 }
 
 function createClient(context: ExtensionContext): LanguageClient {

@@ -31,8 +31,8 @@ export function classifyDocument(fileName: string, text: string): DocumentKind {
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return 'static';
   if (COMPOSE_FILE.test(base) && isComposeWithTraefikLabels(text)) return 'compose';
   if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
-  if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares)\./i.test(text)) return 'dynamic';
-  if (/^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|certificates|options):\s*$/m.test(text)) return 'dynamic';
+  if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares|serverstransports)\./i.test(text)) return 'dynamic';
+  if (/^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|serversTransports|certificates|options):\s*$/m.test(text)) return 'dynamic';
   return 'none';
 }
 

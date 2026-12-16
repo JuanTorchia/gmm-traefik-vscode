@@ -21,6 +21,9 @@ export function validateDocument(
   if (document.kind === 'static' && settings.version === '3.8') {
     diagnostics.push(...validateGatewaySelection(document));
   }
+  if (document.kind === 'dynamic' && settings.version === '3.8') {
+    diagnostics.push(...validateServersTransport(document));
+  }
   diagnostics.push(...validateResources(document, settings, workspace));
   if (settings.tlsLint) diagnostics.push(...validateTls(document));
   if (settings.securityLint) diagnostics.push(...validateSecurity(document));
@@ -44,6 +47,24 @@ function validateGatewaySelection(document: AnalyzedDocument): Diagnostic[] {
       'Kubernetes Gateway options gatewayClass and labelSelector are mutually exclusive. Remove one of them.', DiagnosticSeverity.Error)
     : issue(selector.keyRange, 'traefik-gateway-selector-deprecated',
       'Kubernetes Gateway labelSelector is deprecated in Traefik 3.8. Set gatewayClass to the GatewayClass name and remove labelSelector.'));
+}
+
+function validateServersTransport(document: AnalyzedDocument): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  for (const property of document.properties) {
+    if (typeof property.value !== 'string' || property.value === '') continue;
+    const [protocol, section, name, fourth, fifth] = property.path;
+    const isHttpPeerCertUri = property.path.length === 4 && protocol === 'http' && section === 'serverstransports' && Boolean(name) && fourth === 'peercerturi';
+    const isTcpPeerCertUri = property.path.length === 5 && protocol === 'tcp' && section === 'serverstransports' && Boolean(name) && fourth === 'tls' && fifth === 'peercerturi';
+    if (isHttpPeerCertUri || isTcpPeerCertUri) {
+      diagnostics.push(issue(
+        property.keyRange,
+        'traefik-peercerturi-deprecated',
+        'peerCertURI is deprecated in Traefik 3.8. Use peerCertSANs instead.',
+      ));
+    }
+  }
+  return diagnostics;
 }
 
 function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {

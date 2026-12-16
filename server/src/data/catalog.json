@@ -10341,6 +10341,161 @@
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/file/"
         },
         {
+          "path": "http.serverstransports",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_",
+          "description": "ServersTransport allows you to configure the transport between Traefik and your HTTP servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.certificates",
+          "description": "Defines the list of certificates (as file paths, or data bytes) that will be set as client certificates for mTLS.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.certificates._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.certificates._index_.certfile",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.certificates._index_.keyfile",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.ciphersuites",
+          "description": "Defines the cipher suites to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.curvepreferences",
+          "description": "Defines the key exchanges to offer when contacting backend servers, with the same values as the TLS options curvePreferences. It replaces the Go defaults, and the connections to a server that supports none of the listed key exchanges fail. To only allow post-quantum key exchanges, also set minVersion to VersionTLS13. Otherwise, Traefik logs a warning, including for the default servers transport.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.disablehttp2",
+          "description": "Disables HTTP/2 for connections with servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.dialtimeout",
+          "description": "Amount of time to wait until a connection to a server can be established. 0 = no timeout",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.idleconntimeout",
+          "description": "Maximum amount of time an idle (keep-alive) connection will remain idle before closing itself. 0 = no timeout",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.pingtimeout",
+          "description": "Defines the timeout after which the HTTP/2 connection will be closed if a response to ping is not received.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.readidletimeout",
+          "description": "Defines the timeout after which a health check using ping frame will be carried out if no frame is received on the HTTP/2 connection.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.readtimeout",
+          "description": "Defines a timeout for reading a response from the proxied server. The timeout between two successive read operations. The connection is closed if nothing is transmitted within this time. 0 = no timeout",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.responseheadertimeout",
+          "description": "Amount of time to wait for a server's response headers after fully writing the request (including its body, if any). 0 = no timeout",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.forwardingtimeouts.writetimeout",
+          "description": "Defines a timeout for transmitting a request to the proxied server. The timeout between two successive write operations. The connection is closed if nothing is transmitted within this time. 0 = no timeout",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.insecureskipverify",
+          "description": "Controls whether the server's certificate chain and host name is verified.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.maxidleconnsperhost",
+          "description": "Maximum idle (keep-alive) connections to keep per-host. If zero, DefaultMaxIdleConnsPerHost (2) is used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.maxversion",
+          "description": "Defines the maximum TLS version to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.minversion",
+          "description": "Defines the minimum TLS version to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.peercertsans",
+          "description": "Defines the SANs (Subject Alternative Names) used to match against SANs during the peer certificate verification.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.peercertsans._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.peercertsans._index_.type",
+          "description": "Defines the SAN type (URI or DNSName) to match against the peer certificate's Subject Alternative Names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.peercertsans._index_.value",
+          "description": "Defines the SAN value to match against the peer certificate's Subject Alternative Names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.peercerturi",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "http.serverstransports._name_.rootcas",
+          "description": "Set of root certificate authorities to use when verifying server certificates. (for mTLS connections).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.servername",
+          "description": "Configures the server name that will be used as the SNI.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.spiffe",
+          "description": "Defines the SPIFFE configuration. An empty spiffe section enables SPIFFE (that allows any SPIFFE ID). It cannot be combined with serverName, insecureSkipVerify, rootCAs, certificates, and peerCertSANs.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.spiffe.ids",
+          "description": "Defines the allowed SPIFFE IDs. This takes precedence over the SPIFFE TrustDomain.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
+          "path": "http.serverstransports._name_.spiffe.trustdomain",
+          "description": "Defines the SPIFFE trust domain.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/"
+        },
+        {
           "path": "http.services",
           "description": "Official Traefik configuration field.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/service/"
@@ -10934,6 +11089,141 @@
           "path": "tcp.routers._name_.tls.passthrough",
           "description": "See Passthrough for more information.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/other-providers/file/"
+        },
+        {
+          "path": "tcp.serverstransports",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_",
+          "description": "ServersTransport allows configuring the transport between Traefik and your TCP servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.dialkeepalive",
+          "description": "Defines the interval between keep-alive probes for an active network connection.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.dialtimeout",
+          "description": "Defines the timeout when dialing the backend TCP service. If zero, no timeout exists.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.proxyprotocol",
+          "description": "Defines the Proxy Protocol configuration. An empty proxyProtocol section enables Proxy Protocol version 2.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.proxyprotocol.version",
+          "description": "Traefik supports PROXY Protocol version 1 and 2 on TCP Services. More Information here",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.terminationdelay",
+          "description": "Sets the time limit for the proxy to fully terminate connections on both sides after initiating the termination sequence, with a negative value indicating no deadline. More Information here",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls",
+          "description": "Defines the TLS configuration. An empty tls section enables TLS.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.certificates",
+          "description": "Defines the list of certificates (as file paths, or data bytes) that will be set as client certificates for mTLS.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.certificates._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.certificates._index_.certfile",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.certificates._index_.keyfile",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.ciphersuites",
+          "description": "Defines the cipher suites to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.curvepreferences",
+          "description": "Defines the key exchanges to offer when contacting backend servers, with the same values as the TLS options curvePreferences. It replaces the Go defaults, and the connections to a server that supports none of the listed key exchanges fail. To only allow post-quantum key exchanges, also set tls.minVersion to VersionTLS13. Otherwise, Traefik logs a warning.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.insecureskipverify",
+          "description": "Controls whether the server's certificate chain and host name is verified.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.maxversion",
+          "description": "Defines the maximum TLS version to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.minversion",
+          "description": "Defines the minimum TLS version to use when contacting backend servers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.peercertsans",
+          "description": "Defines the SANs (Subject Alternative Names) used to match against SANs during the peer certificate verification.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.peercertsans._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.peercertsans._index_.type",
+          "description": "Defines the SAN type (URI or DNSName) to match against the peer certificate's Subject Alternative Names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.peercertsans._index_.value",
+          "description": "Defines the SAN value to match against the peer certificate's Subject Alternative Names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.peercerturi",
+          "description": "Official Traefik configuration field.",
+          "source": "https://doc.traefik.io/traefik/reference/dynamic-configuration/file.yaml"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.rootcas",
+          "description": "Defines the root certificate authorities to use when verifying server certificates. (for mTLS connections).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.servername",
+          "description": "Configures the server name that will be used for SNI.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.spiffe",
+          "description": "Defines the SPIFFE configuration. An empty spiffe section enables SPIFFE (that allows any SPIFFE ID). It cannot be combined with tls.serverName, tls.insecureSkipVerify, tls.rootCAs, tls.certificates, and tls.peerCertSANs.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.spiffe.ids",
+          "description": "Allow SPIFFE IDs. This takes precedence over the SPIFFE TrustDomain.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
+        },
+        {
+          "path": "tcp.serverstransports._name_.tls.spiffe.trustdomain",
+          "description": "Allow SPIFFE trust domain.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/"
         },
         {
           "path": "tcp.services",
@@ -15001,21 +15291,26 @@
     "browserxssfilter": "browserXssFilter",
     "caoptional": "caOptional",
     "casecret": "caSecret",
+    "certfile": "certFile",
     "certsecret": "certSecret",
     "checkperiod": "checkPeriod",
+    "ciphersuites": "cipherSuites",
     "circuitbreaker": "circuitBreaker",
     "commonname": "commonName",
     "contentsecuritypolicy": "contentSecurityPolicy",
     "contentsecuritypolicyreportonly": "contentSecurityPolicyReportOnly",
     "contenttype": "contentType",
     "contenttypenosniff": "contentTypeNosniff",
+    "curvepreferences": "curvePreferences",
     "custombrowserxssvalue": "customBrowserXSSValue",
     "customframeoptionsvalue": "customFrameOptionsValue",
     "customrequestheaders": "customRequestHeaders",
     "customresponseheaders": "customResponseHeaders",
     "defaultencoding": "defaultEncoding",
+    "dialkeepalive": "dialKeepAlive",
     "dialtimeout": "dialTimeout",
     "digestauth": "digestAuth",
+    "disablehttp2": "disableHTTP2",
     "disablerequestbuffer": "disableRequestBuffer",
     "disableresponsebuffer": "disableResponseBuffer",
     "disableretryonnetworkerror": "disableRetryOnNetworkError",
@@ -15033,12 +15328,14 @@
     "forcestsheader": "forceSTSHeader",
     "forwardauth": "forwardAuth",
     "forwardbody": "forwardBody",
+    "forwardingtimeouts": "forwardingTimeouts",
     "framedeny": "frameDeny",
     "grpcweb": "grpcWeb",
     "headerfield": "headerField",
     "healthcheck": "healthCheck",
     "hostsproxyheaders": "hostsProxyHeaders",
     "httponly": "httpOnly",
+    "idleconntimeout": "idleConnTimeout",
     "includedcontenttypes": "includedContentTypes",
     "inflightconn": "inFlightConn",
     "inflightreq": "inFlightReq",
@@ -15049,18 +15346,22 @@
     "ipv6subnet": "ipv6Subnet",
     "ipwhitelist": "ipWhiteList",
     "isdevelopment": "isDevelopment",
+    "keyfile": "keyFile",
     "maxactiveconns": "maxActiveConns",
     "maxage": "maxAge",
     "maxbodysize": "maxBodySize",
     "maxfailedattempts": "maxFailedAttempts",
+    "maxidleconnsperhost": "maxIdleConnsPerHost",
     "maxrecordbodysize": "maxRecordBodySize",
     "maxrequestbodybytes": "maxRequestBodyBytes",
     "maxresponsebodybytes": "maxResponseBodyBytes",
     "maxresponsebodysize": "maxResponseBodySize",
+    "maxversion": "maxVersion",
     "memrequestbodybytes": "memRequestBodyBytes",
     "memresponsebodybytes": "memResponseBodyBytes",
     "minidleconns": "minIdleConns",
     "minresponsebodybytes": "minResponseBodyBytes",
+    "minversion": "minVersion",
     "nativelb": "nativeLB",
     "nodeportlb": "nodePortLB",
     "notafter": "notAfter",
@@ -15069,12 +15370,17 @@
     "passhostheader": "passHostHeader",
     "passivehealthcheck": "passiveHealthCheck",
     "passtlsclientcert": "passTLSClientCert",
+    "peercertsans": "peerCertSANs",
+    "peercerturi": "peerCertURI",
     "permissionspolicy": "permissionsPolicy",
+    "pingtimeout": "pingTimeout",
     "poolsize": "poolSize",
     "preservelocationheader": "preserveLocationHeader",
     "preserverequestmethod": "preserveRequestMethod",
+    "proxyprotocol": "proxyProtocol",
     "publickey": "publicKey",
     "ratelimit": "rateLimit",
+    "readidletimeout": "readIdleTimeout",
     "readtimeout": "readTimeout",
     "recordbody": "recordBody",
     "recoveryduration": "recoveryDuration",
@@ -15091,10 +15397,13 @@
     "requesthost": "requestHost",
     "responsecode": "responseCode",
     "responseforwarding": "responseForwarding",
+    "responseheadertimeout": "responseHeaderTimeout",
     "retryexpression": "retryExpression",
     "retrynonidempotentmethod": "retryNonIdempotentMethod",
+    "rootcas": "rootCAs",
     "samesite": "sameSite",
     "serialnumber": "serialNumber",
+    "servername": "serverName",
     "serverstransport": "serversTransport",
     "sourcecriterion": "sourceCriterion",
     "sourcerange": "sourceRange",
@@ -15109,6 +15418,8 @@
     "stsincludesubdomains": "stsIncludeSubdomains",
     "stspreload": "stsPreload",
     "stsseconds": "stsSeconds",
+    "terminationdelay": "terminationDelay",
+    "trustdomain": "trustDomain",
     "trustforwardheader": "trustForwardHeader",
     "unhealthyinterval": "unhealthyInterval",
     "usersfile": "usersFile",

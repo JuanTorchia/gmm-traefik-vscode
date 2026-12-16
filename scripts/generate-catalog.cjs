@@ -35,6 +35,12 @@ const versions = {
     ],
     labelDocs: ['docs/content/reference/routing-configuration/other-providers/docker.md', 'docs/content/reference/routing-configuration/other-providers/swarm.md'],
     labelList: 'docs/content/reference/dynamic-configuration/docker-labels.yml',
+    serversTransportDocs: [
+      { protocol: 'http', doc: 'docs/content/reference/routing-configuration/http/load-balancing/serverstransport.md' },
+      { protocol: 'tcp', doc: 'docs/content/reference/routing-configuration/tcp/serverstransport.md' },
+    ],
+    // Supplements object-form certificates (certFile/keyFile) and deprecated peerCertURI omitted from the option tables.
+    dynamicRefYaml: 'docs/content/reference/dynamic-configuration/file.yaml',
     middlewareNav: 'docs/mkdocs.yml',
     crdSchemas: CRD_SCHEMAS,
   },
@@ -54,6 +60,9 @@ async function main() {
     const dynamicEntries = source.dynamicYaml
       ? flattenYaml(await fetchRaw(source.tag, source.dynamicYaml), 'dynamic', source.dynamicYaml)
       : extractTables(await fetchMany(source.tag, source.dynamicDocs), 'dynamic');
+    const serversTransportEntries = source.serversTransportDocs
+      ? await fetchServersTransportEntries(source.tag, source.serversTransportDocs, source.dynamicRefYaml, casing)
+      : [];
     const labels = dedupe([
       ...extractTables(await fetchMany(source.tag, source.labelDocs), 'labels'),
       ...(source.labelList ? extractLabelList(await fetchRaw(source.tag, source.labelList), source.labelList) : []),
@@ -63,7 +72,11 @@ async function main() {
       schemas,
     );
     const middlewareEntries = dedupe([...documented, ...schemaOnlyOptions(documented, schemas)]);
-    const dynamic = dedupe([...dynamicEntries.filter((entry) => !isMiddlewareOption(entry)), ...middlewareEntries]);
+    const dynamic = dedupe([
+      ...dynamicEntries.filter((entry) => !isMiddlewareOption(entry)),
+      ...serversTransportEntries,
+      ...middlewareEntries,
+    ]);
     result.versions[version] = {
       static: addParents(staticEntries),
       dynamic: addParents(dynamic),
@@ -115,6 +128,51 @@ async function fetchCrdSchemas(tag, schemas) {
     result[kind] = definition.spec.versions[0].schema.openAPIV3Schema.properties.spec;
   }
   return result;
+}
+
+async function fetchServersTransportEntries(tag, docs, refYaml, casing) {
+  const pages = await Promise.all(docs.map(async (item) => ({ ...item, text: await fetchRaw(tag, item.doc) })));
+  const documented = pages.flatMap((page) => extractServersTransportOptions(page, casing));
+  const refEntries = refYaml
+    ? flattenYaml(await fetchRaw(tag, refYaml), 'dynamic', refYaml, casing)
+      .filter((entry) => /^(?:http|tcp)\.serverstransports\._name_(?:\.|$)/.test(entry.path))
+    : [];
+  return dedupe([...documented, ...refEntries]);
+}
+
+function extractServersTransportOptions({ protocol, doc, text }, casing) {
+  const prefix = `${protocol}.serverstransports._name_`;
+  const source = sourceUrl(doc);
+  const entries = [{ path: prefix, description: firstParagraph(text), source }];
+  let inOptions = false;
+  let header;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^## /.test(line)) {
+      inOptions = /^## Configuration Options/i.test(line);
+      continue;
+    }
+    if (!line.startsWith('|')) {
+      header = undefined;
+      continue;
+    }
+    const cells = line.split('|').slice(1, -1).map((cell) => cell.trim());
+    if (!header) {
+      header = cells[0];
+      continue;
+    }
+    if (!inOptions || header !== 'Field' || /^:?-+:?$/.test(cells[0])) continue;
+    const rawField = stripHtmlTags(cells[0]).replace(/`/g, '').replace(/\s+/g, '').replace(/^serverstransport\./i, '');
+    if (!rawField) continue;
+    const parts = rawField.replace(/\[\]/g, '._index_').split('.').filter(Boolean);
+    if (!parts.length || parts.some((part) => !/^[A-Za-z0-9_-]+$/.test(part))) continue;
+    parts.filter((part) => part !== '_index_').forEach((part) => remember(casing, part));
+    entries.push({
+      path: `${prefix}.${parts.join('.')}`.toLowerCase(),
+      description: stripMarkup(cells[1]) || 'Traefik serversTransport option.',
+      source,
+    });
+  }
+  return entries;
 }
 
 function extractMiddlewareOptions({ doc, protocol, text }, casing) {
@@ -295,22 +353,24 @@ function extractLabelList(text, doc) {
   return entries;
 }
 
-function flattenYaml(text, section, doc) {
+function flattenYaml(text, section, doc, casing) {
   // The v3.8 static reference repeats its top-level `core` key.
   const parsed = parseDocument(text, { uniqueKeys: false });
   if (parsed.errors.length || !isMap(parsed.contents)) return [];
   const entries = [];
-  walk(parsed.contents, [], entries, section, doc);
+  walk(parsed.contents, [], entries, section, doc, casing);
   return dedupe(entries);
 }
 
-function walk(node, current, entries, section, doc) {
+function walk(node, current, entries, section, doc, casing) {
   if (isMap(node)) {
     for (const pair of node.items) {
       if (!isPair(pair) || !isScalar(pair.key)) continue;
-      let key = String(pair.key.value).toLowerCase();
+      const rawKey = String(pair.key.value);
+      let key = rawKey.toLowerCase();
       // The reference files spell free-form map keys as name0, name1.
       if (isVariableName(current, section) || /^name\d+$/.test(key)) key = '_name_';
+      else if (casing && current[1] === 'serverstransports') remember(casing, rawKey);
       const next = [...current, key];
       entries.push({ path: next.join('.'), description: 'Official Traefik configuration field.', source: sourceUrl(doc) });
       // Plugin provider settings are defined by each plugin.
@@ -318,10 +378,10 @@ function walk(node, current, entries, section, doc) {
         entries.push({ path: `${next.join('.')}.**`, description: 'Plugin provider setting.', source: sourceUrl(doc) });
         continue;
       }
-      walk(pair.value, next, entries, section, doc);
+      walk(pair.value, next, entries, section, doc, casing);
     }
   } else if (isSeq(node)) {
-    for (const item of node.items) walk(item, [...current, '_index_'], entries, section, doc);
+    for (const item of node.items) walk(item, [...current, '_index_'], entries, section, doc, casing);
   }
 }
 
