@@ -43,14 +43,9 @@ const COMMON_DYNAMIC: CatalogEntry[] = entries([
   'tls.stores', 'tls.stores._name_.**',
 ], 'Traefik dynamic configuration option.');
 
-// Middleware types the generated catalog may not cover for a version. Their options stay
-// open-ended there; Traefik Hub middlewares are listed because they are not in the OSS reference.
-const HTTP_MIDDLEWARES = ['addprefix', 'apikey', 'basicauth', 'buffering', 'chain', 'circuitbreaker', 'compress', 'contenttype',
-  'digestauth', 'distributedratelimit', 'encodedcharacters', 'errors', 'forwardauth', 'grpcweb', 'headers', 'hmac', 'inflightreq',
-  'ipallowlist', 'ipwhitelist', 'jwt', 'ldap', 'oauth2clientcredentials', 'oauth2tokenintrospection', 'oidc', 'opa',
-  'passtlsclientcert', 'ratelimit', 'redirectregex', 'redirectscheme', 'replacepath', 'replacepathregex', 'retry', 'stripprefix',
-  'stripprefixregex', 'tap', 'waf'];
-const TCP_MIDDLEWARES = ['inflightconn', 'ipallowlist', 'ipwhitelist'];
+// Traefik Hub middlewares are not in the OSS reference, so their options stay open-ended.
+const HUB_MIDDLEWARES = ['apikey', 'distributedratelimit', 'hmac', 'jwt', 'ldap', 'oauth2clientcredentials',
+  'oauth2tokenintrospection', 'oidc', 'opa', 'waf'];
 
 const LABEL_ONLY = entries(['traefik.enable', 'traefik.docker.network'], 'Traefik Docker/Swarm label.');
 
@@ -70,18 +65,19 @@ function buildEntries(versionCatalog: Record<CatalogKind, CatalogEntry[]>, kind:
   if (kind === 'static' || kind === 'crd') return versionCatalog[kind];
   const generated = versionCatalog[kind];
   const prefix = kind === 'labels' ? 'traefik.' : '';
-  const common = [...COMMON_DYNAMIC, ...middlewareFallbacks(versionCatalog.dynamic)]
+  const common = [...COMMON_DYNAMIC, ...hubMiddlewareFallbacks()]
     .map((entry) => ({ ...entry, path: `${prefix}${entry.path}` }));
   // Generated entries go last so their official descriptions win over the generic ones.
   return deduplicate([...(kind === 'labels' ? LABEL_ONLY : []), ...common, ...generated]);
 }
 
-function middlewareFallbacks(generated: CatalogEntry[]): CatalogEntry[] {
-  const paths = [
-    ...HTTP_MIDDLEWARES.map((name) => `http.middlewares._name_.${name}`),
-    ...TCP_MIDDLEWARES.map((name) => `tcp.middlewares._name_.${name}`),
-  ].filter((path) => !generated.some((entry) => entry.path.startsWith(`${path}.`)));
-  return entries(paths.flatMap((path) => [path, `${path}.**`]), 'Traefik middleware.');
+// A middleware documented by any version must not get a wildcard in the others: it would hide
+// version mismatches and turn typos into "belongs to Traefik X" warnings.
+function hubMiddlewareFallbacks(): CatalogEntry[] {
+  const documented = Object.values(catalog.versions).flatMap((version) => version.dynamic);
+  const paths = HUB_MIDDLEWARES.map((name) => `http.middlewares._name_.${name}`)
+    .filter((path) => !documented.some((entry) => entry.path === path || entry.path.startsWith(`${path}.`)));
+  return entries(paths.flatMap((path) => [path, `${path}.**`]), 'Traefik Hub middleware.');
 }
 
 const CRD_KINDS = new Set(['middleware', 'middlewaretcp']);

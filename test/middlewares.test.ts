@@ -23,11 +23,24 @@ function unknownKeys(name: string, text: string, overrides: Partial<ServerSettin
     .map((diagnostic) => text.split('\n')[diagnostic.range.start.line].slice(diagnostic.range.start.character, diagnostic.range.end.character));
 }
 
-function completeAt(name: string, text: string): string[] {
+function catalogMessages(name: string, text: string, version: ServerSettings['version']): string[] {
+  const state = analyzeDocument(open(name, text));
+  return validateDocument(state, { ...DEFAULT_SETTINGS, version }, collectWorkspaceDefinitions([state]), ['/workspace'])
+    .filter((diagnostic) => diagnostic.code === 'traefik-unknown-key' || diagnostic.code === 'traefik-wrong-version')
+    .map((diagnostic) => String(diagnostic.message));
+}
+
+function middlewareDocument(format: 'yaml' | 'toml' | 'labels', middleware: string, option: string, value: string): [name: string, text: string] {
+  if (format === 'yaml') return ['dynamic.yml', `http:\n  middlewares:\n    example:\n      ${middleware}:\n        ${option}: ${value}\n`];
+  if (format === 'toml') return ['dynamic.toml', `[http.middlewares.example.${middleware}]\n  ${option} = ${value}\n`];
+  return ['docker-compose.yml', `services:\n  app:\n    labels:\n      - traefik.http.middlewares.example.${middleware}.${option}=${value}\n`];
+}
+
+function completeAt(name: string, text: string, version: ServerSettings['version'] = DEFAULT_SETTINGS.version): string[] {
   const lines = text.split('\n');
   const position = Position.create(lines.length - 1, lines.at(-1)!.length);
   const document = open(name, text);
-  return provideCompletions(analyzeDocument(document), document, position, DEFAULT_SETTINGS).map((item) => item.label);
+  return provideCompletions(analyzeDocument(document), document, position, { ...DEFAULT_SETTINGS, version }).map((item) => item.label);
 }
 
 function hoverAt(name: string, text: string, needle: string): string | undefined {
@@ -100,5 +113,40 @@ describe('Traefik v3 middleware catalog', () => {
     const count = (version: ServerSettings['version']): number => getEntries(version, 'dynamic')
       .filter((entry) => /^(?:http|tcp)\.middlewares\._name_\.[^.]+\.[^*]/.test(entry.path)).length;
     assert.ok(count('3.8') >= count('2.11'), `${count('3.8')} < ${count('2.11')}`);
+  });
+
+  for (const format of ['yaml', 'toml', 'labels'] as const) {
+    const unknown = (middleware: string, option: string): string => format === 'labels'
+      ? `Unknown Traefik label “traefik.http.middlewares.example.${middleware}.${option}”.`
+      : `Unknown Traefik key “http.middlewares.example.${middleware}.${option}”.`;
+    const wrongVersion = (middleware: string, option: string): string[] => (format === 'labels' ? [option] : [middleware, option])
+      .map((key) => `“${key}” belongs to Traefik 3.8, but validation targets 2.11.`);
+
+    it(`reports misspelled options of v3-only middlewares as unknown in ${format}`, () => {
+      for (const [middleware, typo] of [['tap', 'reqest'], ['encodedCharacters', 'allowEncodedSlahs'], ['grpcWeb', 'allowOrigin'], ['compress', 'minResponseBodyByte']]) {
+        assert.deepEqual(catalogMessages(...middlewareDocument(format, middleware, typo, 'true'), '3.8'), [unknown(middleware, typo)]);
+      }
+    });
+
+    it(`reports v3-only middlewares when targeting v2.11 in ${format}`, () => {
+      for (const [middleware, option, value] of [['tap', 'request', '{}'], ['encodedCharacters', 'allowEncodedSlash', 'true'], ['grpcWeb', 'allowOrigins', '["*"]']]) {
+        const document = middlewareDocument(format, middleware, option, value);
+        assert.deepEqual(catalogMessages(...document, '3.8'), []);
+        assert.deepEqual(catalogMessages(...document, '2.11'), wrongVersion(middleware, option));
+      }
+    });
+
+    it(`keeps compress and Hub middleware options valid for both versions in ${format}`, () => {
+      for (const version of ['3.8', '2.11'] as const) {
+        assert.deepEqual(catalogMessages(...middlewareDocument(format, 'compress', 'minResponseBodyBytes', '1024'), version), []);
+        assert.deepEqual(catalogMessages(...middlewareDocument(format, 'waf', 'anyOption', 'true'), version), []);
+      }
+    });
+  }
+
+  it('does not offer v3-only middlewares when targeting v2.11', () => {
+    const completions = completeAt('dynamic.yml', 'http:\n  middlewares:\n    record:\n      ', '2.11');
+    assert.ok(completions.includes('compress'), completions.join(', '));
+    assert.deepEqual(completions.filter((label) => ['tap', 'encodedCharacters', 'grpcWeb'].includes(label)), []);
   });
 });
