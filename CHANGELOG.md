@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.4] - 2026-12-17
+
+- Report misspelled options of the Traefik 3 `tap`, `encodedCharacters` and `grpcWeb` middlewares as unknown instead of "belongs to Traefik 2.11", and warn when those middlewares are used while targeting Traefik 2.11, in YAML, TOML and Docker labels.
+
 ## [0.4.3] - 2026-12-16
 
 - Parse Docker Compose labels containing `${VAR}` interpolation in keys and values, treating interpolated segments as wildcards while still flagging typos in static segments and truly undefined static references.
