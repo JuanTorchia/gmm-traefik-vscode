@@ -2,6 +2,8 @@
  * Screenshot capture for the README, run with `npm run demo:capture` under Xvfb.
  * Not part of the test run: index.ts only loads this file when TRAEFIK_DEMO_CAPTURE is set.
  */
+import { strict as assert } from 'assert';
+import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -9,12 +11,16 @@ import * as vscode from 'vscode';
 
 const DEMO = process.env.TRAEFIK_DEMO_WORKSPACE ?? path.resolve(__dirname, '../../../../docs/demo');
 const OUT = path.resolve(__dirname, '../../../../docs/images/frames');
+const signatures: Record<string, string> = {};
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-function shot(name: string): void {
+function shot(name: string, details: string[] = []): void {
   fs.mkdirSync(OUT, { recursive: true });
+  const doc = vscode.window.activeTextEditor?.document;
+  const input = JSON.stringify([doc && path.relative(DEMO, doc.fileName).split(path.sep).join('/'), doc?.getText().replace(/\r\n/g, '\n'), details]);
   execFileSync('import', ['-window', 'root', path.join(OUT, `${name}.png`)]);
+  signatures[name] = createHash('sha256').update(input).digest('hex');
 }
 
 function find(relative: string, needle: string, offset = 0): vscode.Position {
@@ -39,15 +45,25 @@ async function type(text: string, frame?: string): Promise<void> {
   }
   await vscode.commands.executeCommand('editor.action.triggerSuggest');
   await sleep(1200);
-  if (frame) shot(frame);
+  if (frame) {
+    const editor = vscode.window.activeTextEditor;
+    assert.ok(editor);
+    const list = await vscode.commands.executeCommand<vscode.CompletionList>('vscode.executeCompletionItemProvider', editor.document.uri, editor.selection.active);
+    const labels = (list?.items ?? []).filter((item) => item.kind === vscode.CompletionItemKind.Property)
+      .map((item) => typeof item.label === 'string' ? item.label : item.label.label);
+    shot(frame, labels.sort());
+  }
 }
 
 async function hover(relative: string, position: vscode.Position, frame: string): Promise<void> {
-  await open(relative, position);
+  const editor = await open(relative, position);
   await sleep(1500);
   await vscode.commands.executeCommand('editor.action.showHover');
   await sleep(2000);
-  shot(frame);
+  const hovers = await vscode.commands.executeCommand<vscode.Hover[]>('vscode.executeHoverProvider', editor.document.uri, position);
+  const text = (hovers ?? []).flatMap((item) => item.contents.map((part) => typeof part === 'string' ? part : part.value));
+  assert.ok(text.length, `Expected hover content for ${frame}`);
+  shot(frame, text);
 }
 
 suite('demo capture', () => {
@@ -56,26 +72,37 @@ suite('demo capture', () => {
     await sleep(3000);
   });
 
+  suiteTeardown(() => {
+    fs.mkdirSync(OUT, { recursive: true });
+    fs.writeFileSync(path.join(OUT, 'capture.json'), JSON.stringify(signatures));
+  });
+
   // A fresh editor per scene, so no hover or suggestion widget leaks into the next shot.
   setup(() => vscode.commands.executeCommand('workbench.action.closeAllEditors'));
 
   test('outline', async () => {
-    await open('dynamic/shop.yml', find('dynamic/shop.yml', 'routers:'));
+    const editor = await open('dynamic/shop.yml', find('dynamic/shop.yml', 'routers:'));
     await vscode.commands.executeCommand('outline.focus');
     await sleep(3000);
     await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
-    shot('01-outline');
+    const symbols = await vscode.commands.executeCommand<vscode.DocumentSymbol[]>('vscode.executeDocumentSymbolProvider', editor.document.uri);
+    const router = symbols?.find((symbol) => symbol.name === 'HTTP Routers' && symbol.children.some((child) => child.name === 'shop-api'));
+    assert.ok(router, 'The demo outline is missing the shop-api router');
+    shot('01-outline', router.children.map((child) => child.name).sort());
   });
 
   test('diagnostics', async () => {
-    await open('dynamic/broken.yml', find('dynamic/broken.yml', 'PathPrefix', 2));
+    const editor = await open('dynamic/broken.yml', find('dynamic/broken.yml', 'PathPrefix', 2));
     await sleep(3000);
     await vscode.commands.executeCommand('workbench.actions.view.problems');
     await sleep(1500);
     await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
     await vscode.commands.executeCommand('editor.action.showHover');
     await sleep(1500);
-    shot('02-diagnostics');
+    const diagnostics = vscode.languages.getDiagnostics(editor.document.uri);
+    assert.ok(diagnostics.some((item) => (typeof item.code === 'object' ? item.code.value : item.code) === 'traefik-rule-syntax'),
+      'The demo should show the unbalanced router rule diagnostic');
+    shot('02-diagnostics', diagnostics.map((item) => item.message).sort());
     await vscode.commands.executeCommand('workbench.action.closePanel');
   });
 
@@ -113,8 +140,12 @@ suite('demo capture', () => {
     await vscode.commands.executeCommand('cursorMove', { to: 'left' });
     shot('07-certview-lens');
     if (!vscode.extensions.getExtension('gmm.certview')) return;
+    const doc = vscode.window.activeTextEditor?.document;
+    assert.ok(doc, 'Expected the certificate reference in an editor');
+    const lenses = await vscode.commands.executeCommand<vscode.CodeLens[]>('vscode.executeCodeLensProvider', doc.uri);
+    assert.ok(lenses?.some((lens) => lens.command?.command === 'traefik.openInCertView'), 'The demo is missing the CertView CodeLens');
     await vscode.commands.executeCommand('traefik.openInCertView', path.join(DEMO, 'certs/example.pem'));
     await sleep(4000);
-    shot('08-certview-open');
+    shot('08-certview-open', [fs.readFileSync(path.join(DEMO, 'certs/example.pem'), 'utf8').trim()]);
   });
 });

@@ -1,0 +1,38 @@
+{
+  "certificate-hover.png": {
+    "scene": "07b6f7fa694a439f89bfedc32db931a11d99097121578a60cc9653d7e039d632",
+    "image": "b914dbe26fa39643c6b97d3c2f3257af0dac09a26db3a1e2a5fdaf347243d34f"
+  },
+  "certview-lens.png": {
+    "scene": "b1b49a6d0a3a0fdb3b687b0e739462840398ca82a342f35ca966b4845f3b1c61",
+    "image": "94672b8af6f0f82ae971e9a995611ca6425a4f07192e9292e751ba11d32753d9"
+  },
+  "certview.png": {
+    "scene": "e7b1ddc1df995916b1785d83bd00da49fe6262da615b718553fa5a5b45510ac5",
+    "image": "0b02ff6813df2de0f98af69e837edcdda79716156c516ce8a6eefb283fe86ce7"
+  },
+  "completion.png": {
+    "scene": "355601e50ad5f6661080fd9c83148836d6c12dd188238e63b3d39a8354b9dc39",
+    "image": "3af92ed7787776116f40741a802a322d1042fdafe6337f16b30c2371997bb786"
+  },
+  "demo.gif": {
+    "scene": "fed1e30156d2554386a512e45b4968d7fee1e5ae609bc73301de5510d446c172",
+    "image": "60387044dd24dd6fd3fcd664e21e4f48eefb9fec5907b5b3c8a1de82920e706c"
+  },
+  "diagnostics.png": {
+    "scene": "acafebeb40d6b88b5203d5354fcb1ea451add8c24d5de924f6c6e2703dd4f4a7",
+    "image": "8d1161cb75096561362216b05db3fa6f306d92eeb52f402e8d77370e49276204"
+  },
+  "hover.png": {
+    "scene": "6e601510a6b2ff7f22cf381c24d70dae956180d672e177f4ee8b083fc0ea7eeb",
+    "image": "9a913558b01f59e7a4f64b07dc4a2250c83fce41169232dd011c92af0c8b5e95"
+  },
+  "labels.png": {
+    "scene": "cded31ee4ab4b005316c083ac54aaa1ecb1850fd161ed218ff7a72564b929622",
+    "image": "97fdc6befbe2a963a20be9657134e3247245c8f17889c2869f8da802ccd369f1"
+  },
+  "outline.png": {
+    "scene": "028f3785ff836571b732b0e8ec0d1f66093cbe3f8706187d8c99ba8669d15012",
+    "image": "7bc71ddf7627582ed89b16118de617f618c945073dbd042da8cd555eb9ba0646"
+  }
+}
