@@ -1,0 +1,86 @@
+name: README screenshots
+
+on:
+  pull_request:
+    paths:
+      - 'client/**'
+      - 'server/**'
+      - 'docs/demo/**'
+      - 'docs/images/**'
+      - 'test/integration/**'
+      - 'scripts/generate-demo-gifs.cjs'
+      - 'scripts/check-demo-review.cjs'
+      - 'docs/demo-review.json'
+      - '.github/workflows/demo-images.yml'
+      - 'README.md'
+      - 'package*.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VSCODE_VERSION: '1.110.0'
+      IMAGEMAGICK_CONVERT: convert
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          cache: npm
+      - run: npm ci
+      - name: Install screenshot tools and the documented CertView integration
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends imagemagick xvfb xauth
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --output certview.vsix https://open-vsx.org/api/gmm/certview/0.16.1/file/gmm.certview-0.16.1.vsix
+          echo '042325cc0c130b5defcdbd55825d5ca7553cbe0ef93c6546b2cd9d068a7e02e2  certview.vsix' | sha256sum --check
+          unzip -q certview.vsix -d certview
+          echo "CERTVIEW_PATH=$RUNNER_TEMP/certview/extension" >> "$GITHUB_ENV"
+      - run: npm run demo:capture
+      - id: render
+        name: Render the tour and still images alongside the committed versions
+        run: |
+          mkdir -p "$RUNNER_TEMP/review/committed"
+          cp docs/images/*.png docs/images/*.gif "$RUNNER_TEMP/review/committed/"
+          npm run demo:gifs -- "$RUNNER_TEMP/review/captured"
+      - name: Compare the README images
+        working-directory: ${{ runner.temp }}/review
+        run: |
+          echo '| Image | Comparison |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- |' >> "$GITHUB_STEP_SUMMARY"
+          for image in committed/*; do
+            name=$(basename "$image")
+            actual="captured/$name"
+            test -s "$actual"
+            if [[ "$name" == *.gif ]]; then
+              frames=$(identify "$actual" | wc -l)
+              test "$frames" -eq "$(identify "$image" | wc -l)"
+              if cmp -s "$image" "$actual"; then result="Identical GIF"; else result="Different GIF — inspect both tours"; fi
+              result="$result ($frames frames)"
+            else
+              test "$(identify -format '%wx%h' "$actual")" = "$(identify -format '%wx%h' "$image")"
+              status=0
+              result=$(compare -metric RMSE "$image" "$actual" null: 2>&1) || status=$?
+              if (( status > 1 )); then echo "$result" >&2; exit "$status"; fi
+              if (( status == 0 )); then result="Identical pixels"; else result="Different pixels — RMSE $result"; fi
+            fi
+            echo "| $name | $result |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          diff <(ls -1 committed) <(ls -1 captured)
+      - name: Check reviewed scene and asset signatures
+        run: node scripts/check-demo-review.cjs
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.render.outcome == 'success' }}
+        with:
+          name: readme-screenshot-comparison
+          path: ${{ runner.temp }}/review
+          if-no-files-found: error
+          retention-days: 14
