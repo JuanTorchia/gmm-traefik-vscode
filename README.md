@@ -1,4 +1,4 @@
-# Traefik Config (GMM) — VS Code Extension
+# Traefik Configuration: Linter for YAML, TOML, Docker Labels & CRDs
 
 [![Version](https://img.shields.io/visual-studio-marketplace/v/gmm.gmm-traefik-vscode?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-traefik-vscode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
@@ -18,7 +18,7 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 
 ## Install
 
-- [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode) — choose **Install** or search for **Traefik Config (GMM)** in Extensions.
+- [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode) — choose **Install** or search for **Traefik** in Extensions.
 - [Open VSX Registry](https://open-vsx.org/extension/gmm/gmm-traefik-vscode) — for VSCodium, Cursor, Windsurf, Gitpod and Eclipse Theia.
 - [GMM Hub product page](https://gmmhub.net/products/traefik-vscode?utm_source=github&utm_medium=readme&utm_campaign=traefik-vscode).
 - [JetBrains sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-) — for IntelliJ IDEA, WebStorm, PyCharm, GoLand and other JetBrains IDEs.
