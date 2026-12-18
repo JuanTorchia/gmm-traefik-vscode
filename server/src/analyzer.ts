@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, YAMLMap, YAMLSeq } from 'yaml';
+import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-parser';
 import { splitLabelPath } from './catalog';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
@@ -112,44 +113,47 @@ function walkYamlSequence(
 
 function analyzeToml(document: TextDocument, fileName: string, kind: DocumentKind): AnalyzedDocument {
   const text = document.getText();
-  const syntaxDiagnostics: Diagnostic[] = [];
+  let program: AST.TOMLProgram;
+  try {
+    program = parseTOML(text);
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error;
+    return finish(document.uri, fileName, text, kind, [], [diagnosticAtOffsets(document, error.index, error.index + 1, error.message, 'traefik-syntax')]);
+  }
   const properties: Property[] = [];
-  let table: string[] = [];
-  const lines = text.split(/\r?\n/);
-  lines.forEach((line, lineNumber) => {
-    const significant = line.replace(/#.*$/, '').trim();
-    if (significant.startsWith('[') && !/^\[\[?[^\]]+\]\]?$/.test(significant)) {
-      syntaxDiagnostics.push({ range: Range.create(lineNumber, 0, lineNumber, Math.max(1, line.length)), severity: DiagnosticSeverity.Error, source: 'Traefik', code: 'traefik-syntax', message: 'Malformed TOML table header.' });
-    } else if (significant && !significant.startsWith('[') && !significant.includes('=')) {
-      syntaxDiagnostics.push({ range: Range.create(lineNumber, 0, lineNumber, Math.max(1, line.length)), severity: DiagnosticSeverity.Error, source: 'Traefik', code: 'traefik-syntax', message: 'TOML property must contain “=”.' });
+  for (const node of program.body[0].body) {
+    if (node.type === 'TOMLKeyValue') {
+      walkTomlKeyValue(node, [], document, properties);
+      continue;
     }
-    const tableMatch = /^\s*\[\[?([^\]]+)\]\]?\s*(?:#.*)?$/.exec(line);
-    if (tableMatch) {
-      table = splitTomlPath(tableMatch[1]);
-      const keyStart = line.indexOf(tableMatch[1]);
-      properties.push(propertyFromLine(document, table, table, '', lineNumber, keyStart, keyStart + tableMatch[1].length, line.length));
-      return;
-    }
-    const assignment = /^\s*([A-Za-z0-9_.-]+)\s*=\s*(.*?)\s*(?:#.*)?$/.exec(line);
-    if (!assignment) return;
-    const rawKey = assignment[1];
-    const segments = splitTomlPath(rawKey);
-    const display = [...table, ...segments];
-    const keyStart = line.indexOf(rawKey);
-    const valueStart = line.indexOf(assignment[2], keyStart + rawKey.length);
-    properties.push(propertyFromLine(
-      document,
-      display.map((part) => part.toLowerCase()),
-      display,
-      unquote(assignment[2]),
-      lineNumber,
-      keyStart,
-      keyStart + rawKey.length,
-      valueStart + assignment[2].length,
-      valueStart,
-    ));
-  });
-  return finish(document.uri, fileName, text, kind, properties, syntaxDiagnostics);
+    const display = node.resolvedKey.map(String);
+    properties.push(tomlProperty(document, display, '', node.key, node.key));
+    for (const keyValue of node.body) walkTomlKeyValue(keyValue, display, document, properties);
+  }
+  return finish(document.uri, fileName, text, kind, properties, []);
+}
+
+function walkTomlKeyValue(keyValue: AST.TOMLKeyValue, parent: string[], document: TextDocument, properties: Property[]): void {
+  const display = [...parent, ...keyValue.key.keys.map((key) => (key.type === 'TOMLBare' ? key.name : key.value))];
+  properties.push(tomlProperty(document, display, getStaticTOMLValue(keyValue.value), keyValue.key, keyValue.value));
+  walkTomlContent(keyValue.value, display, document, properties);
+}
+
+function walkTomlContent(node: AST.TOMLContentNode, display: string[], document: TextDocument, properties: Property[]): void {
+  if (node.type === 'TOMLInlineTable') for (const keyValue of node.body) walkTomlKeyValue(keyValue, display, document, properties);
+  if (node.type === 'TOMLArray') node.elements.forEach((element, index) => walkTomlContent(element, [...display, String(index)], document, properties));
+}
+
+function tomlProperty(document: TextDocument, display: string[], value: unknown, key: AST.TOMLNode, valueNode: AST.TOMLNode): Property {
+  return {
+    path: display.map((part) => part.toLowerCase()),
+    displayPath: display,
+    value,
+    valueText: stringifyValue(value),
+    keyRange: offsetsToRange(document, key.range[0], key.range[1]),
+    valueRange: offsetsToRange(document, valueNode.range[0], valueNode.range[1]),
+    line: key.loc.start.line - 1,
+  };
 }
 
 function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocument {
@@ -329,14 +333,6 @@ function offsetsToRange(document: TextDocument, start: number, end: number): Ran
 
 function diagnosticAtOffsets(document: TextDocument, start: number, end: number, message: string, code: string): Diagnostic {
   return { range: offsetsToRange(document, start, end), severity: DiagnosticSeverity.Error, source: 'Traefik', code, message };
-}
-
-function splitTomlPath(value: string): string[] {
-  return value.split('.').map((part) => unquote(part.trim())).filter(Boolean);
-}
-
-function unquote(value: string): string {
-  return value.replace(/^(?:"([\s\S]*)"|'([\s\S]*)')$/, '$1$2');
 }
 
 function trimQuote(value: string): string {

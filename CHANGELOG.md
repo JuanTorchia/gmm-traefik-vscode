@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.6] - 2026-12-18
+
+- Parse TOML configuration with a real TOML parser, fixing false positives on arrays of tables (`[[http.services.s.loadBalancer.servers]]` no longer reports `servers.url` as unknown), array values (`middlewares = ["h", "g"]` now checks each middleware), and multi-line arrays (no more "TOML property must contain =" on each line). The official Traefik v3.8 `file.toml` references now validate cleanly; TOML syntax errors are reported at their exact position.
+
 ## [0.4.5] - 2026-12-17
 
 - Rename the listing to "Traefik Configuration: Linter for YAML, TOML, Docker Labels & CRDs" and rewrite its description and keywords so it is easier to find in the VS Code Marketplace and Open VSX. The extension ID `gmm.gmm-traefik-vscode` and its behavior are unchanged.
