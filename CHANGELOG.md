@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.4.7] - 2026-12-19
+
+- Accept `traefik.http.services.<name>.loadBalancer.servers[n].weight`, as shown in the Traefik load balancing service reference, instead of reporting it as an unknown label. `servers[n].url` and `servers[n].preservePath` were already accepted; these are all the `servers` fields that reference lists.
+
 ## [0.4.6] - 2026-12-18
 
 - Parse TOML configuration with a real TOML parser, fixing false positives on arrays of tables (`[[http.services.s.loadBalancer.servers]]` no longer reports `servers.url` as unknown), array values (`middlewares = ["h", "g"]` now checks each middleware), and multi-line arrays (no more "TOML property must contain =" on each line). The official Traefik v3.8 `file.toml` references now validate cleanly; TOML syntax errors are reported at their exact position.

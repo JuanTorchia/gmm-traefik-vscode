@@ -136,6 +136,15 @@ describe('Traefik v3.8 options missed by the option tables', () => {
     assert.deepEqual(catalogFindings('traefik.yml', 'providers:\n  plugin:\n    myProvider:\n      pollInterval: 5s\n'), []);
   });
 
+  it('accepts every servers[n] field from the load balancer service reference labels', () => {
+    const labels = [
+      'traefik.http.services.my-service.loadBalancer.servers[0].url=http://private-ip-server-1/',
+      'traefik.http.services.my-service.loadBalancer.servers[0].weight=2',
+      'traefik.http.services.my-service.loadBalancer.servers[0].preservePath=true',
+    ];
+    assert.deepEqual(catalogFindings('docker-compose.yml', compose(labels)), []);
+  });
+
   it('accepts the v3.8 load balancer labels and keeps them out of 2.11', () => {
     const labels = [
       'traefik.http.services.s.loadbalancer.strategy=p2c',
