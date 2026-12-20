@@ -184,6 +184,43 @@ spec:
     assert.ok(state.resources.some((resource) => resource.name.startsWith('routertemplate')));
   });
 
+  it('masks multi-line Helm template comments, split actions and braces inside strings', () => {
+    const text = `{{- /* Traefik IngressRouteTCP for the gRPC port.
+       Rendered when the className starts with "traefik",
+       a non-TLS TCP router can only match HostSNI(\`*\`). */}}
+{{- $serviceName := ternary (include "app.name" (list . "all"))
+      (include "app.name" (list . "filer")) .Values.allInOne.enabled }}
+{{- if .Values.enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: {{ include "app.fullname" . }}-grpc
+  annotations: {{- include "app.annotations" (dict "context" $) | nindent 4 }}
+    example.com/owner: platform
+  labels:
+    app.kubernetes.io/name: {{ printf "%s}" .Chart.Name | trunc 63 }}
+    {{- with include "app.labels" (dict "context" $
+          "exclude" "{}") }}{{ . | nindent 4 }}{{ end }}
+spec:
+  entryPoints:
+    - grpc
+  routes:
+    - {{- with .Values.priority }}
+      priority: {{ . }}
+      {{- end }}
+      match: HostSNI(\`*\`)
+      services:
+        - name: {{ $serviceName }}
+          port: {{ .Values.port }}
+{{- end }}
+`;
+    const state = analyze('ingressroutetcp.yaml', text);
+    assert.equal(state.kind, 'kubernetes');
+    assert.deepEqual(state.syntaxDiagnostics, []);
+    assert.deepEqual(validate('ingressroutetcp.yaml', text).filter((diagnostic) => diagnostic.severity === DiagnosticSeverity.Error), []);
+    assert.equal(state.properties.find((property) => property.path.join('.') === 'kind')?.keyRange.start.line, 7);
+  });
+
   it('reports missing router fields and undefined references', () => {
     const diagnostics = validate('dynamic.yml', `http:
   routers:
@@ -487,6 +524,34 @@ describe('Docker Swarm stack files', () => {
     );
     const items = provideCompletions(analyzeDocument(doc), doc, { line: 4, character: 28 }, DEFAULT_SETTINGS);
     assert.ok(items.some((item) => item.label === 'network'), items.map((item) => item.label).join(', '));
+  });
+
+  it('validates a traefik.yml that is really a Compose or Swarm stack as Compose', () => {
+    const stack = `version: '3.3'
+services:
+  traefik:
+    image: traefik:v2.11
+    ports:
+      - 80:80
+    deploy:
+      placement:
+        constraints:
+          - node.labels.traefik-public.certificates == true
+      labels:
+        - traefik.enable=true
+        - traefik.http.routers.traefik-public-http.rule=Host(\`traefik.example.com\`)
+        - traefik.http.routers.traefik-public-http.entrypoint=http
+        - traefik.http.routers.traefik-public-http.service=api@internal
+    command:
+      - --providers.swarm.endpoint=unix:///var/run/docker.sock
+networks:
+  traefik-public:
+    external: true
+`;
+    assert.equal(classifyDocument('/workspace/traefik.yml', stack), 'compose');
+    assert.deepEqual(validate('traefik.yml', stack).map((d) => `${d.range.start.line}:${d.code}`), ['13:traefik-unknown-key', '12:sec-dashboard-no-auth']);
+    assert.equal(classifyDocument('/workspace/traefik.yaml', 'services:\n  web:\n    image: nginx\n'), 'none');
+    assert.equal(classifyDocument('/workspace/traefik.yml', 'entryPoints:\n  web:\n    address: ":80"\nproviders:\n  docker: {}\n'), 'static');
   });
 
   it('does not capture non-Compose YAML or stack files without Traefik labels', () => {
