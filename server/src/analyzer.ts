@@ -64,8 +64,8 @@ function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKin
 
 // Actions that render nothing, or render a block on their own lines, are blanked when they end a line;
 // other actions become a scalar placeholder so the surrounding YAML keeps its shape.
-const SILENT_GO_ACTION = /^{{-?\s*(?:\/\*|(?:if|else|end|with|range|define|block|break|continue)\b|\$[\w.]*\s*:?=)|\|\s*nindent\s+\d+\s*-?}}$/;
-const LINE_REST_BLANK = /[^\S\n]*(?:\n|$)/y;
+const SILENT_GO_ACTION = /^{{-?\s*(?:\/\*|(?:if|else|end|with|range|define|block|break|continue)\b|\$[\w.]*\s*:?=)/;
+const BLOCK_GO_ACTION = /\|\s*nindent\s+\d+\s*-?}}$/;
 const PLACEHOLDER = 1;
 const BLANK = 2;
 
@@ -74,9 +74,9 @@ function maskGoTemplates(text: string): string {
   const state = new Uint8Array(text.length);
   for (const [start, end] of goTemplateSpans(text)) {
     state.fill(BLANK, start, end);
-    LINE_REST_BLANK.lastIndex = end;
-    if (SILENT_GO_ACTION.test(text.slice(start, end)) && LINE_REST_BLANK.test(text)) continue;
-    const firstLineEnd = text.slice(start, end).search(/[\r\n]/);
+    const action = text.slice(start, end);
+    if ((SILENT_GO_ACTION.test(action) || BLOCK_GO_ACTION.test(action)) && endsLine(text, end)) continue;
+    const firstLineEnd = action.search(/[\r\n]/);
     const placeholderEnd = firstLineEnd < 0 ? end : start + firstLineEnd;
     state.fill(PLACEHOLDER, start, placeholderEnd);
     for (let index = start; index < placeholderEnd; index++) masked[index] = 'template'[index - start] ?? '_';
@@ -91,6 +91,11 @@ function maskGoTemplates(text: string): string {
     lineStart = lineEnd;
   }
   return masked.join('');
+}
+
+function endsLine(text: string, offset: number): boolean {
+  const lineEnd = text.indexOf('\n', offset);
+  return text.slice(offset, lineEnd < 0 ? text.length : lineEnd).trim() === '';
 }
 
 function isTemplateOnlyLine(text: string, state: Uint8Array, start: number, end: number): boolean {
