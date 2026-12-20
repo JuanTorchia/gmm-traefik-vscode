@@ -43,10 +43,10 @@ See the [examples guide](examples/README.md) for adaptation notes. CI opens ever
 
 ## Supported configuration
 
-- Static `traefik.yml`, `traefik.yaml` and `traefik.toml` files.
+- Static `traefik.yml`, `traefik.yaml` and `traefik.toml` files. A `traefik.yml` that is really a Compose or Swarm stack (top-level `services` with an `image` or `build`) is validated as Compose, labels included.
 - Dynamic file-provider YAML and TOML: HTTP, TCP and UDP routers, services, middlewares and TLS.
 - Case-insensitive `traefik.*` Docker, Compose and Swarm labels inside Compose YAML.
-- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs: outline, plus completion, hover and validation of `Middleware`/`MiddlewareTCP` fields from the official CRD schemas.
+- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs, including Helm templates: outline, plus completion, hover and validation of `Middleware`/`MiddlewareTCP` fields from the official CRD schemas.
 - Kubernetes Gateway API v1/v1beta1 `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` resources.
 - Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation, including every HTTP and TCP middleware page of the v3 reference. A weekly CI job fails when upstream documents an option the catalog lacks.
 

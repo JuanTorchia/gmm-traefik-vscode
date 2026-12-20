@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.8] - 2026-12-20
+
+- Mask Helm and Go template actions across lines: multi-line `{{- /* ... */}}` comments, actions split over several lines and braces inside template strings no longer produce false YAML syntax errors in Traefik CRD templates. Control actions (`if`, `with`, `range`, `end`, variable assignments) and `| nindent` blocks that end a line are treated as rendering nothing on that line.
+- Validate a `traefik.yml` or `traefik.yaml` that is really a Docker Compose or Swarm stack (top-level `services` with an `image` or `build`) as Compose, checking its `traefik.*` labels instead of reporting every Compose key as an unknown static option. Such a file without Traefik labels gets no diagnostics.
+
 ## [0.4.7] - 2026-12-19
 
 - Accept `traefik.http.services.<name>.loadBalancer.servers[n].weight`, as shown in the Traefik load balancing service reference, instead of reporting it as an unknown label. `servers[n].url` and `servers[n].preservePath` were already accepted; these are all the `servers` fields that reference lists.

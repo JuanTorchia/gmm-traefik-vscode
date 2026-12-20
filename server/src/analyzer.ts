@@ -8,6 +8,8 @@ import { AnalyzedDocument, CertificateReference, DocumentKind, Property, Traefik
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
 const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
+const COMPOSE_CONTENT = /^services\s*:/m;
+const COMPOSE_SERVICE_IMAGE = /^\s+(?:image|build)\s*:/m;
 const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
 const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
 const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
@@ -29,7 +31,10 @@ export function analyzeDocument(document: TextDocument): AnalyzedDocument {
 
 export function classifyDocument(fileName: string, text: string): DocumentKind {
   const base = path.basename(fileName).toLowerCase();
-  if (/^traefik\.(?:ya?ml|toml)$/.test(base)) return 'static';
+  if (/^traefik\.(?:ya?ml|toml)$/.test(base)) {
+    if (!COMPOSE_CONTENT.test(text) || !COMPOSE_SERVICE_IMAGE.test(text)) return 'static';
+    return isComposeWithTraefikLabels(text) ? 'compose' : 'none';
+  }
   if (COMPOSE_FILE.test(base) && isComposeWithTraefikLabels(text)) return 'compose';
   if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
   if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares|serverstransports)\./i.test(text)) return 'dynamic';
@@ -57,11 +62,82 @@ function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKin
   return finish(document.uri, fileName, text, kind, properties, syntaxDiagnostics);
 }
 
+// Actions that render nothing, or render a block on their own lines, are blanked when they end a line;
+// other actions become a scalar placeholder so the surrounding YAML keeps its shape.
+const SILENT_GO_ACTION = /^{{-?\s*(?:\/\*|(?:if|else|end|with|range|define|block|break|continue)\b|\$[\w.]*\s*:?=)|\|\s*nindent\s+\d+\s*-?}}$/;
+const LINE_REST_BLANK = /[^\S\n]*(?:\n|$)/y;
+const PLACEHOLDER = 1;
+const BLANK = 2;
+
 function maskGoTemplates(text: string): string {
-  return text.split(/(?<=\n)/).map((line) => {
-    if (/^\s*{{.*}}\s*$/.test(line.trimEnd())) return line.replace(/[^\r\n]/g, ' ');
-    return line.replace(/{{[^}\n]*}}/g, (template) => 'template'.padEnd(template.length, '_'));
-  }).join('');
+  const masked = text.split('');
+  const state = new Uint8Array(text.length);
+  for (const [start, end] of goTemplateSpans(text)) {
+    state.fill(BLANK, start, end);
+    LINE_REST_BLANK.lastIndex = end;
+    if (SILENT_GO_ACTION.test(text.slice(start, end)) && LINE_REST_BLANK.test(text)) continue;
+    const firstLineEnd = text.slice(start, end).search(/[\r\n]/);
+    const placeholderEnd = firstLineEnd < 0 ? end : start + firstLineEnd;
+    state.fill(PLACEHOLDER, start, placeholderEnd);
+    for (let index = start; index < placeholderEnd; index++) masked[index] = 'template'[index - start] ?? '_';
+  }
+  let lineStart = 0;
+  for (const line of text.split(/(?<=\n)/)) {
+    const lineEnd = lineStart + line.length;
+    const onlyTemplates = isTemplateOnlyLine(text, state, lineStart, lineEnd);
+    for (let index = lineStart; index < lineEnd; index++) {
+      if ((onlyTemplates || state[index] === BLANK) && text[index] !== '\n' && text[index] !== '\r') masked[index] = ' ';
+    }
+    lineStart = lineEnd;
+  }
+  return masked.join('');
+}
+
+function isTemplateOnlyLine(text: string, state: Uint8Array, start: number, end: number): boolean {
+  let templated = false;
+  for (let index = start; index < end; index++) {
+    if (state[index]) templated = true;
+    else if (!/\s/.test(text[index])) return false;
+  }
+  return templated;
+}
+
+// Go template actions may span lines and contain braces inside strings, raw strings and comments.
+function goTemplateSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  let start = text.indexOf('{{');
+  while (start >= 0) {
+    let index = start + 2;
+    let end = -1;
+    while (index < text.length) {
+      const char = text[index];
+      if (text.startsWith('}}', index)) { end = index + 2; break; }
+      if (text.startsWith('/*', index)) {
+        const close = text.indexOf('*/', index + 2);
+        index = close < 0 ? index + 2 : close + 2;
+      } else if (char === '"' || char === '\'' || char === '`') {
+        const close = skipGoString(text, index);
+        index = close < 0 ? index + 1 : close;
+      } else {
+        index++;
+      }
+    }
+    if (end < 0) break;
+    spans.push([start, end]);
+    start = text.indexOf('{{', end);
+  }
+  return spans;
+}
+
+function skipGoString(text: string, start: number): number {
+  const quote = text[start];
+  for (let index = start + 1; index < text.length; index++) {
+    const char = text[index];
+    if (char === quote) return index + 1;
+    if (quote !== '`' && char === '\\') index++;
+    else if (quote !== '`' && char === '\n') return -1;
+  }
+  return -1;
 }
 
 function walkYamlMap(
