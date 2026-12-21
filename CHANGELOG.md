@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Document the public quality evidence and stable release policy: changes accumulate on `main`, releases are limited to Mondays and at most one per week, CI, CodeQL, and upstream catalog drift must pass, and only a disclosed CVE or critical crash may bypass the cadence. No pre-release channel is configured.
+
 ## [0.4.9] - 2026-12-21
 
 - The extension no longer turns off in Restricted Mode. VS Code disabled it entirely in an untrusted workspace because it did not declare Workspace Trust support, so a repository opened without trusting it lost diagnostics, hovers and completion. The extension runs no programs and opens no connections, so it now declares full support for untrusted workspaces and works the same there.

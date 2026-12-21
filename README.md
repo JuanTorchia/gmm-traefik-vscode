@@ -3,6 +3,7 @@
 [![Version](https://img.shields.io/visual-studio-marketplace/v/gmm.gmm-traefik-vscode?logo=visualstudiocode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/gmm.gmm-traefik-vscode)](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode)
 [![CI](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/codeql.yml/badge.svg)](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/JuanTorchia/gmm-traefik-vscode?style=social)](https://github.com/JuanTorchia/gmm-traefik-vscode)
 
@@ -26,6 +27,12 @@ Built and maintained by [Juan Torchia](https://github.com/JuanTorchia) as part o
 Open source on GitHub. If it helps you, [a star](https://github.com/JuanTorchia/gmm-traefik-vscode) helps others find it. Run **Traefik Config (GMM): Star on GitHub / Report an Issue** from the Command Palette to star the repository, report an issue or open Discussions.
 
 Requires VS Code **1.110.0 or newer**. The extension supports Traefik **2.11** and **3.8** and runs its bundled language server with Node.js supplied by the editor.
+
+## Quality evidence and release cadence
+
+Changes accumulate on [`main`](https://github.com/JuanTorchia/gmm-traefik-vscode/commits/main) and under [Unreleased](CHANGELOG.md#unreleased) without publishing a version for every merge. Stable releases are limited to at most one per week, on Mondays. Before a stable tag is created, its commit must have successful [CI](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/ci.yml), [CodeQL](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/codeql.yml), and manually triggered [Traefik catalog drift](https://github.com/JuanTorchia/gmm-traefik-vscode/actions/workflows/catalog-drift.yml) results. CI includes unit and pinned-corpus tests, integration tests on the minimum and current VS Code versions, generated catalog checks, and VSIX inspection.
+
+Only a fix for a disclosed CVE or a critical crash that prevents normal use may bypass that cadence. The exception and completed checks must be recorded in the changelog and release notes. No pre-release channel is configured. See the [release policy](docs/release.md), [development commands](#development), [changelog](CHANGELOG.md), [releases](https://github.com/JuanTorchia/gmm-traefik-vscode/releases), [contribution guide](CONTRIBUTING.md), and [security policy](SECURITY.md) for the records and procedures.
 
 ## Feature guide and examples
 
