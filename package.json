@@ -2,7 +2,7 @@
   "name": "gmm-traefik-vscode",
   "displayName": "Traefik Configuration: Linter for YAML, TOML, Docker Labels & CRDs",
   "description": "Traefik configuration linter for YAML, TOML, Docker Compose labels, Kubernetes CRDs and Gateway API, with validation, autocompletion and hover docs for Traefik v2.11 and v3.",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "publisher": "gmm",
   "author": {
     "name": "Juan Torchia"
@@ -67,6 +67,11 @@
     "language-server"
   ],
   "main": "./client/out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
   "activationEvents": [
     "onLanguage:yaml",
     "onLanguage:helm",
