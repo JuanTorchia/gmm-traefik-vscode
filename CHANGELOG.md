@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.4.9] - 2026-12-21
+
+- The extension no longer turns off in Restricted Mode. VS Code disabled it entirely in an untrusted workspace because it did not declare Workspace Trust support, so a repository opened without trusting it lost diagnostics, hovers and completion. The extension runs no programs and opens no connections, so it now declares full support for untrusted workspaces and works the same there.
+- The manifest declares Workspace Trust support, and a test fails if the extension or its language server starts running programs or opening connections, so that support is reviewed again.
+
 ## [0.4.8] - 2026-12-20
 
 - Mask Helm and Go template actions across lines: multi-line `{{- /* ... */}}` comments, actions split over several lines and braces inside template strings no longer produce false YAML syntax errors in Traefik CRD templates. Control actions (`if`, `with`, `range`, `end`, variable assignments) and `| nindent` blocks that end a line are treated as rendering nothing on that line.
