@@ -1,0 +1,25 @@
+default_config:
+
+http:
+  use_x_forwarded_for: true
+  trusted_proxies:
+    - 172.30.33.0/24
+    - 127.0.0.1
+
+input_select:
+  house_mode:
+    name: House mode
+    options:
+      - Home
+      - Away
+      - Night
+    initial: Home
+
+script:
+  goodnight:
+    sequence:
+      - service: input_select.select_option
+        target:
+          entity_id: input_select.house_mode
+        data:
+          option: Night

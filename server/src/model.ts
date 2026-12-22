@@ -14,6 +14,8 @@ export interface Property {
   yamlDocumentIndex?: number;
   /** Kubernetes kind of the YAML document holding this property (CRD files only). */
   resourceKind?: string;
+  /** Reached through a YAML alias or merge key; its ranges point at the alias. */
+  inherited?: boolean;
 }
 
 export interface TraefikResource {

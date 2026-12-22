@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { commands, ExtensionContext, Uri, window, workspace } from 'vscode';
 import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind } from 'vscode-languageclient/node';
+import { isDynamicYaml } from '../../server/src/dynamicYaml';
 import { COMMUNITY_COMMAND, createRatingPrompt, showCommunityLinks } from './community';
 
 const CERTVIEW_COMMAND = 'traefik.openInCertView';
@@ -65,7 +66,7 @@ export function isTraefikDocument(fileName: string, text: string): boolean {
   if (COMPOSE_FILE.test(base) && !KUBERNETES_API_VERSION.test(text) && COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text)) return true;
   if (/^[ \t]*apiVersion[ \t]*:[ \t]*traefik\.io\/[^ \t#]+[ \t]*$/m.test(text) && /^[ \t]*kind[ \t]*:[ \t]*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP)[ \t]*$/m.test(text)) return true;
   if (text.split(YAML_DOCUMENT_BOUNDARY).some((doc) => GATEWAY_API_VERSION.test(doc) && GATEWAY_KIND.test(doc))) return true;
-  return /^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|serversTransports|certificates|options):\s*$/m.test(text);
+  return isDynamicYaml(text);
 }
 
 function createClient(context: ExtensionContext): LanguageClient {

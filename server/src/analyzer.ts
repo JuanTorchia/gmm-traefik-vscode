@@ -1,9 +1,10 @@
 import * as path from 'node:path';
 import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
-import { isMap, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, YAMLMap, YAMLSeq } from 'yaml';
+import { Alias, isAlias, isMap, isNode, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, visit, YAMLMap } from 'yaml';
 import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-parser';
 import { splitLabelPath } from './catalog';
+import { isDynamicYaml } from './dynamicYaml';
 import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
@@ -38,7 +39,7 @@ export function classifyDocument(fileName: string, text: string): DocumentKind {
   if (COMPOSE_FILE.test(base) && isComposeWithTraefikLabels(text)) return 'compose';
   if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
   if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares|serverstransports)\./i.test(text)) return 'dynamic';
-  if (/^(?:http|tcp|udp|tls):\s*$/m.test(text) && /^\s+(?:routers|services|middlewares|serversTransports|certificates|options):\s*$/m.test(text)) return 'dynamic';
+  if (isDynamicYaml(text)) return 'dynamic';
   return 'none';
 }
 
@@ -54,7 +55,7 @@ function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKin
   for (const [index, yamlDocument] of parsed.entries()) {
     if (!isMap(yamlDocument.contents)) continue;
     const start = properties.length;
-    walkYamlMap(yamlDocument.contents, [], [], document, properties);
+    walkYamlMap(yamlDocument.contents, [], [], { document, properties, aliases: new AliasResolver(yamlDocument.contents) });
     if (parsed.length > 1) {
       for (let i = start; i < properties.length; i++) properties[i].yamlDocumentIndex = index;
     }
@@ -145,51 +146,126 @@ function skipGoString(text: string, start: number): number {
   return -1;
 }
 
-function walkYamlMap(
-  map: YAMLMap<unknown, unknown>,
-  normalizedPath: string[],
-  displayPath: string[],
-  document: TextDocument,
-  properties: Property[],
-): void {
+// Bounds the source text re-read through aliases, so nested aliases cannot expand exponentially.
+const MAX_ALIAS_EXPANSION = 2_000_000;
+
+class AliasResolver {
+  private readonly targets = new Map<Alias, YAMLNode>();
+  private budget = MAX_ALIAS_EXPANSION;
+
+  constructor(root: YAMLNode) {
+    const anchors = new Map<string, YAMLNode>();
+    visit(root, (_, node) => {
+      if (isAlias(node)) {
+        const target = anchors.get(node.source);
+        // An alias inside the node it points to would recurse forever.
+        if (target && nodeOffsets(node)[0] >= nodeOffsets(target)[1]) this.targets.set(node, target);
+      } else if (isNode(node) && node.anchor) {
+        anchors.set(node.anchor, node);
+      }
+    });
+  }
+
+  resolve(node: unknown): unknown {
+    if (!isAlias(node)) return node;
+    const target = this.targets.get(node);
+    if (!target) return node;
+    const [start, end] = nodeOffsets(target);
+    this.budget -= end - start;
+    return this.budget < 0 ? node : target;
+  }
+}
+
+interface YamlWalk {
+  document: TextDocument;
+  properties: Property[];
+  aliases: AliasResolver;
+  /** Offsets of the outermost alias being expanded; everything below it is reported there. */
+  alias?: [number, number];
+}
+
+interface YamlEntry {
+  key: string;
+  pair: Pair<unknown, unknown>;
+  walk: YamlWalk;
+}
+
+function walkYamlMap(map: YAMLMap<unknown, unknown>, normalizedPath: string[], displayPath: string[], walk: YamlWalk): void {
+  for (const { key, pair, walk: entryWalk } of yamlEntries(map, walk)) {
+    const { document, properties, aliases, alias } = entryWalk;
+    const nextDisplay = [...displayPath, key];
+    const nextPath = [...normalizedPath, key.toLowerCase()];
+    const keyOffsets = alias ?? nodeOffsets(pair.key);
+    const valueOffsets = alias ?? nodeOffsets(pair.value);
+    const valueNode = aliases.resolve(pair.value);
+    const value = nodeValue(valueNode, entryWalk);
+    properties.push({
+      path: nextPath,
+      displayPath: nextDisplay,
+      value,
+      valueText: scalarString(valueNode) ?? stringifyValue(value),
+      keyRange: offsetsToRange(document, keyOffsets[0], keyOffsets[1]),
+      valueRange: offsetsToRange(document, valueOffsets[0], valueOffsets[1]),
+      line: document.positionAt(keyOffsets[0]).line,
+      ...(alias && { inherited: true }),
+    });
+    walkYamlNode(valueNode, nextPath, nextDisplay, throughAlias(entryWalk, pair.value));
+  }
+}
+
+function walkYamlNode(node: unknown, normalizedPath: string[], displayPath: string[], walk: YamlWalk): void {
+  if (isMap(node)) walkYamlMap(node, normalizedPath, displayPath, walk);
+  if (isSeq(node)) {
+    node.items.forEach((item, index) => {
+      const itemNode = walk.aliases.resolve(item);
+      walkYamlNode(itemNode, [...normalizedPath, String(index)], [...displayPath, String(index)], throughAlias(walk, item));
+    });
+  }
+}
+
+/** Entries of a map with its merge keys expanded: explicit keys win, then the earliest merged map. */
+function yamlEntries(map: YAMLMap<unknown, unknown>, walk: YamlWalk): YamlEntry[] {
+  const own: YamlEntry[] = [];
+  const merged: YamlEntry[] = [];
   for (const item of map.items) {
     if (!isPair(item)) continue;
     const pair = item as Pair<unknown, unknown>;
     const key = scalarString(pair.key);
     if (key === undefined) continue;
-    const nextDisplay = [...displayPath, key];
-    const nextPath = [...normalizedPath, key.toLowerCase()];
-    const keyOffsets = nodeOffsets(pair.key);
-    const valueOffsets = nodeOffsets(pair.value);
-    const value = nodeValue(pair.value);
-    const property: Property = {
-      path: nextPath,
-      displayPath: nextDisplay,
-      value,
-      valueText: scalarString(pair.value) ?? stringifyValue(value),
-      keyRange: offsetsToRange(document, keyOffsets[0], keyOffsets[1]),
-      valueRange: offsetsToRange(document, valueOffsets[0], valueOffsets[1]),
-      line: document.positionAt(keyOffsets[0]).line,
-    };
-    properties.push(property);
-    if (isMap(pair.value)) walkYamlMap(pair.value, nextPath, nextDisplay, document, properties);
-    if (isSeq(pair.value)) walkYamlSequence(pair.value, nextPath, nextDisplay, document, properties);
+    const inherited = isMergeKey(pair.key) ? mergedEntries(pair.value, walk) : undefined;
+    if (inherited) merged.push(...inherited);
+    else own.push({ key, pair, walk });
   }
+  if (merged.length === 0) return own;
+  const seen = new Set(own.map((entry) => entry.key));
+  for (const entry of merged) {
+    if (seen.has(entry.key)) continue;
+    seen.add(entry.key);
+    own.push(entry);
+  }
+  return own;
 }
 
-function walkYamlSequence(
-  sequence: YAMLSeq<unknown>,
-  normalizedPath: string[],
-  displayPath: string[],
-  document: TextDocument,
-  properties: Property[],
-): void {
-  sequence.items.forEach((item, index) => {
-    const pathWithIndex = [...normalizedPath, String(index)];
-    const displayWithIndex = [...displayPath, String(index)];
-    if (isMap(item)) walkYamlMap(item, pathWithIndex, displayWithIndex, document, properties);
-    else if (isSeq(item)) walkYamlSequence(item, pathWithIndex, displayWithIndex, document, properties);
-  });
+function mergedEntries(source: unknown, walk: YamlWalk): YamlEntry[] | undefined {
+  const node = walk.aliases.resolve(source);
+  const sourceWalk = throughAlias(walk, source);
+  if (isMap(node)) return yamlEntries(node, sourceWalk);
+  if (!isSeq(node)) return undefined;
+  const entries: YamlEntry[] = [];
+  for (const item of node.items) {
+    const map = walk.aliases.resolve(item);
+    if (!isMap(map)) return undefined;
+    entries.push(...yamlEntries(map, throughAlias(sourceWalk, item)));
+  }
+  return entries;
+}
+
+function isMergeKey(key: unknown): boolean {
+  return isScalar(key) && key.value === '<<' && key.type === Scalar.PLAIN;
+}
+
+function throughAlias(walk: YamlWalk, node: unknown): YamlWalk {
+  return isAlias(node) && !walk.alias ? { ...walk, alias: nodeOffsets(node) } : walk;
 }
 
 function analyzeToml(document: TextDocument, fileName: string, kind: DocumentKind): AnalyzedDocument {
@@ -387,18 +463,11 @@ function nodeOffsets(node: unknown): [number, number] {
   return [0, 1];
 }
 
-function nodeValue(node: unknown): unknown {
-  if (isScalar(node)) return (node as Scalar<unknown>).value;
-  if (isSeq(node)) return (node as YAMLSeq<unknown>).items.map(nodeValue);
+function nodeValue(node: unknown, walk: YamlWalk): unknown {
+  if (isScalar(node)) return node.value;
+  if (isSeq(node)) return node.items.map((item) => nodeValue(walk.aliases.resolve(item), walk));
   if (isMap(node)) {
-    const result: Record<string, unknown> = {};
-    for (const item of (node as YAMLMap<unknown, unknown>).items) {
-      if (isPair(item)) {
-        const key = scalarString((item as Pair<unknown, unknown>).key);
-        if (key !== undefined) result[key] = nodeValue((item as Pair<unknown, unknown>).value);
-      }
-    }
-    return result;
+    return Object.fromEntries(yamlEntries(node, walk).map(({ key, pair }) => [key, nodeValue(walk.aliases.resolve(pair.value), walk)]));
   }
   return undefined;
 }
