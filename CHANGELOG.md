@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixed
+
+- Stop claiming YAML that belongs to other tools. A file is dynamic configuration only when a Traefik section is a direct child of its root key (`http.routers`, `tcp.services`, `tls.options`, `tls.stores`...). A Home Assistant `configuration.yaml` or a Nuclei template with a top-level `http:` and an unrelated `options:` or `services:` elsewhere no longer gets unknown-key warnings. Quoted root keys (`"http":`) and flow mappings (`http: { routers: ... }`) are now recognized.
+- Resolve YAML aliases and merge keys. A router with `<<: *base` inherits the fields of its anchor instead of reporting `<<` as an unknown key and a missing service or rule. Findings in inherited fields are reported at the alias.
+
 ### Changed
 
 - Document the public quality evidence and stable release policy: changes accumulate on `main`, releases are limited to Mondays and at most one per week, CI, CodeQL, and upstream catalog drift must pass, and only a disclosed CVE or critical crash may bypass the cadence. No pre-release channel is configured.

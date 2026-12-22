@@ -1,0 +1,24 @@
+id: exposed-admin-panel
+
+info:
+  name: Exposed admin panel
+  author: example
+  severity: medium
+  metadata:
+    max-request: 1
+    services:
+      - admin
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/admin"
+    matchers-condition: and
+    matchers:
+      - type: word
+        part: body
+        words:
+          - "Admin panel"
+      - type: status
+        status:
+          - 200

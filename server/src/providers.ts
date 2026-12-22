@@ -56,7 +56,7 @@ function replaceRange(position: Position, length: number): Range {
 }
 
 export function provideHover(document: AnalyzedDocument, position: Position, settings: ServerSettings): Hover | undefined {
-  const property = document.properties.find((candidate) => positionContains(candidate.keyRange, position));
+  const property = document.properties.find((candidate) => !candidate.inherited && positionContains(candidate.keyRange, position));
   if (!property) return undefined;
   const kind = document.kind === 'compose' ? 'labels' : document.kind === 'kubernetes' ? 'crd' : document.kind;
   if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels' && kind !== 'crd') return undefined;

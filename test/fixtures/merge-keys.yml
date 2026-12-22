@@ -1,0 +1,32 @@
+http:
+  routers:
+    base: &base
+      rule: Host(`base.example.com`)
+      entryPoints: &entryPoints
+        - websecure
+      middlewares:
+        - headers
+      service: app
+      tls: {}
+    other:
+      <<: *base
+      rule: Host(`other.example.com`)
+    combined:
+      <<: [*base, { priority: 10 }]
+      rule: Host(`combined.example.com`)
+    nested: &nested
+      <<: *base
+      priority: 20
+    inherited:
+      <<: *nested
+      entryPoints: *entryPoints
+    copy: *base
+  middlewares:
+    headers:
+      headers:
+        frameDeny: true
+  services:
+    app:
+      loadBalancer:
+        servers:
+          - url: http://127.0.0.1:8080
