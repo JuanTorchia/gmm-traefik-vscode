@@ -1,0 +1,31 @@
+setupAgentStartupPolicy: wait-for-setup
+
+scripts:
+  setup: npm ci
+  archive: rm -rf client/out server/out test/integration/out coverage .vscode-test *.vsix
+
+commands:
+  - name: Check
+    description: Run the full verification suite (catalog, gateway, docs, lint, compile, test, build, package)
+    command: npm run check
+  - name: Build
+    description: Bundle client and server extensions with esbuild
+    command: npm run build
+  - name: Compile
+    description: Type-check TypeScript sources without emitting
+    command: npm run compile
+  - name: Lint
+    description: Run ESLint across the repository
+    command: npm run lint
+  - name: Test
+    description: Run unit tests
+    command: npm test
+  - name: Docs Check
+    description: Verify README settings documentation is up to date
+    command: npm run docs:settings:check
+  - name: Catalog Check
+    description: Verify Traefik and Gateway API catalogs are up to date
+    command: npm run catalog:check && npm run gateway:check
+  - name: Package Check
+    description: Package the VSIX and verify its contents
+    command: npm run package && npm run package:check

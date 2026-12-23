@@ -11,3 +11,4 @@ tsconfig.json
 eslint.config.js
 package-lock.json
 server/src/data/catalog.json
+orca.yaml
