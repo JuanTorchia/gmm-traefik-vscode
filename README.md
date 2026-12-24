@@ -109,6 +109,73 @@ With the free [CertView](https://marketplace.visualstudio.com/items?itemName=gmm
 
 ![CertView](docs/images/certview.png)
 
+## Other editors
+
+The language server also runs outside VS Code as the `traefik-language-server` command, which speaks LSP over standard input and output. It requires Node.js 22 or newer.
+
+```sh
+npm install -g traefik-language-server
+```
+
+If npm answers that the package does not exist, it has not been published yet. Install it from a checkout instead:
+
+```sh
+git clone https://github.com/JuanTorchia/gmm-traefik-vscode
+cd gmm-traefik-vscode
+npm ci
+npm run build:npm
+npm install -g "$(npm pack ./npm/out --silent)"
+```
+
+The server accepts the `traefik.*` [settings](#settings) below, except `traefik.certView.codeLens`, `traefik.ratingPrompt.enabled` and `traefik.trace.server`, which only apply to VS Code. Certificate checks and references between files need a workspace root, so open the editor inside the project.
+
+### Neovim
+
+Tested with Neovim 0.13.0. The configuration uses `vim.lsp.config`, available since 0.11. Add to `init.lua`:
+
+```lua
+vim.lsp.config('traefik', {
+  cmd = { 'traefik-language-server', '--stdio' },
+  filetypes = { 'yaml', 'yaml.docker-compose', 'helm', 'toml' },
+  root_markers = { '.git' },
+  settings = { traefik = { version = '3.8' } },
+})
+vim.lsp.enable('traefik')
+```
+
+### Helix
+
+Tested with Helix 25.07.1. Add to `~/.config/helix/languages.toml`:
+
+```toml
+[language-server.traefik]
+command = "traefik-language-server"
+args = ["--stdio"]
+config = { traefik = { version = "3.8" } }
+
+[[language]]
+name = "yaml"
+language-servers = ["yaml-language-server", "ansible-language-server", "traefik"]
+
+[[language]]
+name = "docker-compose"
+language-servers = ["docker-compose-langserver", "yaml-language-server", "traefik"]
+
+[[language]]
+name = "helm"
+language-servers = ["helm_ls", "traefik"]
+
+[[language]]
+name = "toml"
+language-servers = ["taplo", "tombi", "traefik"]
+```
+
+`language-servers` replaces the Helix default list, so the default servers are repeated. `hx --health yaml` shows whether the command was found.
+
+### Zed
+
+Zed cannot run this server from `settings.json` alone. It only starts language servers that are built in or [registered by an extension](https://zed.dev/docs/extensions/languages#language-servers), and there is no Zed extension for this server.
+
 ## Settings
 
 <!-- settings:start -->
@@ -148,7 +215,7 @@ Certificate paths must resolve inside the open workspace. Confirm the PEM and ke
 
 ### Which editors are supported?
 
-VS Code 1.110.0+ is tested at the minimum and latest stable versions. Open VSX editors are supported through the same VSIX; report the exact editor/version with compatibility bugs. JetBrains users should install the [sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-).
+VS Code 1.110.0+ is tested at the minimum and latest stable versions. Open VSX editors are supported through the same VSIX; report the exact editor/version with compatibility bugs. Neovim and Helix can use the [standalone language server](#other-editors). JetBrains users should install the [sibling plugin](https://plugins.jetbrains.com/plugin/37070-traefik-config-gmm-).
 
 ## Privacy and trust
 
@@ -170,6 +237,7 @@ npm run build
 xvfb-run -a npm run test:integration
 npm run package
 npm run package:check
+npm run npm:check
 ```
 
 The repository uses one root `node_modules` tree; the client and server are bundled for distribution. README screenshots come from `docs/demo` with `npm run demo:capture` and `npm run demo:gifs` (see [docs/release.md](docs/release.md)).

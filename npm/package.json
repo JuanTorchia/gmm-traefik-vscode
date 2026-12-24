@@ -1,0 +1,38 @@
+{
+  "name": "traefik-language-server",
+  "description": "Language server for Traefik 2.11 and 3.8 configuration: YAML, TOML, Docker Compose labels, Kubernetes CRDs and Gateway API.",
+  "author": {
+    "name": "Juan Torchia"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JuanTorchia/gmm-traefik-vscode.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/JuanTorchia/gmm-traefik-vscode/issues"
+  },
+  "homepage": "https://github.com/JuanTorchia/gmm-traefik-vscode#other-editors",
+  "keywords": [
+    "traefik",
+    "language-server",
+    "lsp",
+    "linter",
+    "docker-compose",
+    "ingressroute",
+    "gateway-api",
+    "neovim",
+    "helix"
+  ],
+  "bin": {
+    "traefik-language-server": "bin/traefik-language-server.js"
+  },
+  "files": [
+    "bin",
+    "THIRD_PARTY_NOTICES"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

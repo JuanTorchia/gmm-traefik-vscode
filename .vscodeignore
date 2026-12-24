@@ -5,6 +5,7 @@ scripts/**
 docs/**
 client/src/**
 server/src/**
+npm/**
 coverage/**
 node_modules/**
 tsconfig.json

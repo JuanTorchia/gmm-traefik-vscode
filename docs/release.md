@@ -33,9 +33,10 @@ VSCODE_VERSION=1.110.0 xvfb-run -a npm run test:integration
 VSCODE_VERSION=stable xvfb-run -a npm run test:integration
 npm run package
 npm run package:check
+npm run npm:check
 ```
 
-`npm run check` combines the catalog, settings, lint, type-check, unit and corpus test, build, package, and package-content checks. The integration commands require Linux with Xvfb. The catalog commands require network access to their pinned upstream sources.
+`npm run check` combines the catalog, settings, lint, type-check, unit and corpus test, build, package, and package-content checks, and installs the npm language server package in an empty directory to run an LSP session against it. The integration commands require Linux with Xvfb. The catalog commands require network access to their pinned upstream sources.
 
 Before a stable release, trigger the drift workflow on `main` and retain its public run URL:
 
@@ -52,12 +53,24 @@ gh run list --workflow catalog-drift.yml --branch main --limit 1
 4. Confirm CI and CodeQL succeeded for the exact `main` commit to tag. Trigger Traefik catalog drift on that commit and confirm every check passed.
 5. Push the `vX.Y.Z` tag for that commit. Do not publish from a local machine.
 
-[`publish.yml`](../.github/workflows/publish.yml) publishes to the VS Code Marketplace with `vsce --azure-credential` using Microsoft Entra OIDC, then creates the GitHub release from that version's changelog section. [`publish-openvsx.yml`](../.github/workflows/publish-openvsx.yml) publishes the tagged version to Open VSX with trusted publishing. Both workflows test, build, package, and inspect the extension before publishing.
+[`publish.yml`](../.github/workflows/publish.yml) publishes to the VS Code Marketplace with `vsce --azure-credential` using Microsoft Entra OIDC, then creates the GitHub release from that version's changelog section. [`publish-openvsx.yml`](../.github/workflows/publish-openvsx.yml) publishes the tagged version to Open VSX with trusted publishing. Both workflows test, build, package, and inspect the extension before publishing. [`publish-npm.yml`](../.github/workflows/publish-npm.yml) publishes the language server to npm as `traefik-language-server` with the same version once the setup below is done.
 
 ## One-time setup before the first release
 
 - **Marketplace**: create the `marketplace` environment with variables `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`, and add federated credentials for this repository's `marketplace` environment (classic and immutable-id subjects) to the Entra app that has publish rights on the `gmm` publisher. Run the `Check Marketplace authentication` workflow (manual) to verify it.
 - **Open VSX**: the first version is published with a temporary token; afterwards register this repository and `publish-openvsx.yml` as a trusted publisher for `gmm/gmm-traefik-vscode` on open-vsx.org.
+- **npm**: trusted publishing can only be configured for a package that already exists, so the first version is published by hand as a prerelease, from an up-to-date `main`:
+
+  ```sh
+  npm login
+  npm ci
+  npm run npm:check
+  cd npm/out
+  npm version prerelease --preid beta --no-git-tag-version
+  npm publish --tag beta --access public
+  ```
+
+  Then, in the package settings on npmjs.com, add a GitHub Actions trusted publisher for `JuanTorchia/gmm-traefik-vscode` and `publish-npm.yml`, with the `npm publish` action allowed, and run `gh variable set NPM_PUBLISH --body true`. npm discards a trusted publisher that has not published within 2 days, so add it shortly before a stable release. Until `NPM_PUBLISH` is `true` the workflow skips its job.
 
 ## Before tagging
 

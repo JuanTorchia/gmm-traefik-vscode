@@ -8,7 +8,7 @@ const listing = zipEntries(fs.readFileSync(path.join(root, vsix)));
 const lowerListing = listing.map((file) => file.toLowerCase());
 const required = ['extension/package.json', 'extension/readme.md', 'extension/client/out/extension.js', 'extension/server/out/server.js', 'extension/license.txt'];
 for (const file of required) if (!lowerListing.includes(file)) throw new Error(`VSIX is missing ${file}`);
-const forbidden = listing.filter((file) => /(?:node_modules|\/src\/|\/test\/|\/scripts\/|catalog\.json$)/.test(file));
+const forbidden = listing.filter((file) => /(?:node_modules|\/src\/|\/test\/|\/scripts\/|\/npm\/|catalog\.json$)/.test(file));
 if (forbidden.length) throw new Error(`VSIX contains development files:\n${forbidden.join('\n')}`);
 console.log(`Checked ${vsix}: ${listing.filter(Boolean).length} files.`);
 

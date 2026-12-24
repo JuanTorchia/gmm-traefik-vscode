@@ -6,4 +6,6 @@ The server classifies documents before parsing. Non-Traefik YAML returns an empt
 
 `scripts/generate-catalog.cjs` downloads pinned official reference sources from the Traefik `v2.11` and `v3.8` tags. CI regenerates the JSON byte-for-byte to prevent undocumented catalog edits or upstream drift.
 
+`server/src/cli.ts` is the entry point of the `traefik-language-server` npm package. `scripts/build-npm-package.cjs` bundles it with the server, catalogs and dependencies into `npm/out`; the VSIX does not include it.
+
 Client and server dependencies are bundled by esbuild. Only one root dependency tree is installed during development and CI; the VSIX contains no `node_modules`.
