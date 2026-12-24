@@ -32,13 +32,16 @@ const gatewayDocuments = new Map<string, GatewayDocument>();
 const dynamicIndex = new Map<string, AnalyzedDocument>();
 let settings = DEFAULT_SETTINGS;
 let hasConfiguration = false;
+let canRegisterConfiguration = false;
 let canWatchFiles = false;
 let workspaceRoots: string[] = [];
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   hasConfiguration = Boolean(params.capabilities.workspace?.configuration);
+  canRegisterConfiguration = Boolean(params.capabilities.workspace?.didChangeConfiguration?.dynamicRegistration);
   canWatchFiles = Boolean(params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration);
-  workspaceRoots = (params.workspaceFolders ?? []).map((folder) => uriToPath(folder.uri)).filter((value): value is string => value !== undefined);
+  const rootUris = params.workspaceFolders?.map((folder) => folder.uri) ?? (params.rootUri ? [params.rootUri] : []);
+  workspaceRoots = rootUris.map(uriToPath).filter((value): value is string => value !== undefined);
   return {
     capabilities: {
       textDocumentSync: TextDocumentSyncKind.Incremental,
@@ -51,7 +54,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
 });
 
 connection.onInitialized(() => {
-  if (hasConfiguration) void connection.client.register(DidChangeConfigurationNotification.type, undefined);
+  if (canRegisterConfiguration) void connection.client.register(DidChangeConfigurationNotification.type, undefined);
   if (canWatchFiles) void connection.client.register(DidChangeWatchedFilesNotification.type, { watchers: [{ globPattern: '**/*.{yml,yaml,toml}' }] });
   for (const document of loadDynamicWorkspace(workspaceRoots)) dynamicIndex.set(fileKey(document.uri), document);
   for (const gateway of loadGatewayWorkspace(workspaceRoots)) gatewayDocuments.set(gateway.uri, gateway);
@@ -129,7 +132,8 @@ function revalidateAll(): void {
 
 async function refreshSettings(): Promise<void> {
   if (!hasConfiguration) { settings = DEFAULT_SETTINGS; return; }
-  const raw = await connection.workspace.getConfiguration('traefik') as Partial<{
+  // Clients answer null when the user configured nothing for this section.
+  const raw = (await connection.workspace.getConfiguration('traefik') ?? {}) as Partial<{
     version: string;
     validate: { enable?: boolean };
     completion: { enable?: boolean };
@@ -146,7 +150,7 @@ async function refreshSettings(): Promise<void> {
     securityLint: raw.security?.lint?.enable ?? true,
     certificateDiagnostics: raw.certificates?.diagnostics ?? true,
     expiryWarningDays: raw.certificates?.expiryWarningDays ?? 30,
-    certViewCodeLens: raw.certView?.codeLens ?? true,
+    certViewCodeLens: raw.certView?.codeLens ?? DEFAULT_SETTINGS.certViewCodeLens,
   };
 }
 

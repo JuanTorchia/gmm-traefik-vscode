@@ -59,6 +59,9 @@ jobs:
       - name: Inspect package contents
         run: npm run package:check
 
+      - name: Install and run the npm language server package
+        run: npm run npm:check
+
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:

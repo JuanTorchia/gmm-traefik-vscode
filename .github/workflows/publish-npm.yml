@@ -1,0 +1,50 @@
+name: Publish language server to npm
+
+# Uses npm trusted publishing (OIDC, no stored token). The job is skipped until the
+# repository variable NPM_PUBLISH is `true`. See docs/release.md for the setup.
+# Manual runs publish an existing tag (backfills).
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish (for example v0.5.0)
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: vars.NPM_PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build, install and run the package
+        run: npm run npm:check
+
+      - name: Publish
+        run: |
+          version=$(node -p "require('./npm/out/package.json').version")
+          if [ -n "$(npm view "traefik-language-server@$version" version 2>/dev/null)" ]; then
+            echo "traefik-language-server $version is already published."
+          else
+            npm publish ./npm/out --access public
+          fi
