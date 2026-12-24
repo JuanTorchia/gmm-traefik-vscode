@@ -1,0 +1,29 @@
+[http.routers.api-parent]
+  rule = "PathPrefix(`/api`)"
+  entryPoints = ["websecure"]
+  middlewares = ["auth"]
+  [http.routers.api-parent.tls]
+
+[http.routers.api-v1]
+  rule = "PathPrefix(`/api/v1`)"
+  parentRefs = ["api-parent"]
+
+[http.routers.api-admin]
+  rule = "HeaderRegexp(`X-User-Role`, `admin`)"
+  service = "admin"
+  parentRefs = ["api-v1"]
+
+[http.routers.api-user]
+  rule = "HeaderRegexp(`X-User-Role`, `user`)"
+  service = "user"
+  parentRefs = ["api-parent"]
+
+[http.middlewares.auth.forwardAuth]
+  address = "http://auth.example:8080/auth"
+  authResponseHeaders = ["X-User-Role"]
+
+[[http.services.admin.loadBalancer.servers]]
+  url = "http://admin.example:8080"
+
+[[http.services.user.loadBalancer.servers]]
+  url = "http://user.example:8080"

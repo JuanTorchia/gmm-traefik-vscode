@@ -6,6 +6,7 @@
 
 - Stop claiming YAML that belongs to other tools. A file is dynamic configuration only when a Traefik section is a direct child of its root key (`http.routers`, `tcp.services`, `tls.options`, `tls.stores`...). A Home Assistant `configuration.yaml` or a Nuclei template with a top-level `http:` and an unrelated `options:` or `services:` elsewhere no longer gets unknown-key warnings. Quoted root keys (`"http":`) and flow mappings (`http: { routers: ... }`) are now recognized.
 - Resolve YAML aliases and merge keys. A router with `<<: *base` inherits the fields of its anchor instead of reporting `<<` as an unknown key and a missing service or rule. Findings in inherited fields are reported at the alias.
+- Stop reporting a missing rule on UDP routers, which have none in Traefik, and a missing service on parent routers in Traefik 3 multi-layer routing. A router counts as a parent when another HTTP router names it in `parentRefs`, in the same file or in another indexed dynamic file. Leaf and standalone routers without a service are still reported.
 
 ### Changed
 
