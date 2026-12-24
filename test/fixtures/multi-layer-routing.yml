@@ -1,0 +1,39 @@
+http:
+  routers:
+    api-parent:
+      rule: PathPrefix(`/api`)
+      entryPoints:
+        - websecure
+      middlewares:
+        - auth
+      tls: {}
+    # Intermediate router: it has a parent and a child, so it takes no service either.
+    api-v1:
+      rule: PathPrefix(`/api/v1`)
+      parentRefs:
+        - api-parent
+    api-admin:
+      rule: HeaderRegexp(`X-User-Role`, `admin`)
+      service: admin
+      parentRefs:
+        - api-v1
+    api-user:
+      rule: HeaderRegexp(`X-User-Role`, `user`)
+      service: user
+      parentRefs:
+        - api-parent
+  middlewares:
+    auth:
+      forwardAuth:
+        address: http://auth.example:8080/auth
+        authResponseHeaders:
+          - X-User-Role
+  services:
+    admin:
+      loadBalancer:
+        servers:
+          - url: http://admin.example:8080
+    user:
+      loadBalancer:
+        servers:
+          - url: http://user.example:8080

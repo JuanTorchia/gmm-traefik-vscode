@@ -73,6 +73,30 @@ describe('upstream Traefik corpus', () => {
     assert.deepEqual(findings, ['integration/resources/compose/docker.yml: Unknown Traefik label “traefik.random.value”.']);
   });
 
+  it('raises missing rule or service warnings only for HTTP routers without a rule', () => {
+    const findings: string[] = [];
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      if (isGatewayYaml(text)) continue;
+      const state = analyzeDocument(TextDocument.create(`file:///corpus/${encodeURIComponent(virtualName(file))}`, 'yaml', 1, text));
+      for (const diagnostic of validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/corpus'])) {
+        if (diagnostic.code !== 'traefik-router-rule' && diagnostic.code !== 'traefik-router-service') continue;
+        findings.push(`${path.relative(corpusRoot, file).split(path.sep).join('/')}: ${diagnostic.message}`);
+      }
+    }
+    // Traefik's file provider loading tests define HTTP routers with only a service.
+    const directory = 'pkg/provider/file/fixtures/yaml';
+    assert.deepEqual(findings.sort(), [
+      `${directory}/dir01_file01.yml: Router “router1” has no rule.`,
+      `${directory}/dir01_file01.yml: Router “router2” has no rule.`,
+      `${directory}/simple_file_01.yml: Router “router1” has no rule.`,
+      `${directory}/simple_file_01.yml: Router “router2” has no rule.`,
+      `${directory}/simple_file_01.yml: Router “router3” has no rule.`,
+      `${directory}/template_file.yml: Router “routertemplate” has no rule.`,
+      `${directory}/template_in_directory_file01.yml: Router “routertemplate” has no rule.`,
+    ]);
+  });
+
   it('analyzes and validates a file larger than 5,000 lines in under one second', { timeout: 1_000 }, () => {
     const services = Array.from({ length: 1_000 }, (_, index) => `  app${index}:\n    image: nginx\n    labels:\n      - traefik.http.routers.app${index}.rule=Host(\`app${index}.example.com\`)\n      - traefik.http.routers.app${index}.service=app${index}\n      - traefik.http.services.app${index}.loadbalancer.server.port=80`).join('\n');
     const text = `services:\n${services}\n`;

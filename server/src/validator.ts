@@ -1,6 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownPath, normalizeCatalogPath } from './catalog';
-import { AnalyzedDocument, Property, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 
 const HTTP_MATCHERS_V2 = new Set(['host', 'hostregexp', 'headers', 'headersregexp', 'method', 'path', 'pathprefix', 'pathregexp', 'query', 'clientip']);
@@ -117,8 +117,8 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     const rule = first(resource, 'rule');
     const service = first(resource, 'service');
     if (document.kind === 'dynamic') {
-      if (!rule) diagnostics.push(issue(resource.range, 'traefik-router-rule', `Router “${resource.name}” has no rule.`));
-      if (!service) diagnostics.push(issue(resource.range, 'traefik-router-service', `Router “${resource.name}” has no service.`));
+      if (!rule && resource.protocol !== 'udp') diagnostics.push(issue(resource.range, 'traefik-router-rule', `Router “${resource.name}” has no rule.`));
+      if (!service && !isParentRouter(resource, settings, workspace)) diagnostics.push(issue(resource.range, 'traefik-router-service', `Router “${resource.name}” has no service.`));
     }
     if (resource.properties.get('rule')?.length && (resource.properties.get('rule')?.length ?? 0) > 1) {
       diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
@@ -126,10 +126,10 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     const allowInterpolation = document.kind === 'compose';
     if (rule) diagnostics.push(...validateRule(rule, resource, settings));
     if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service', allowInterpolation));
-    for (const middleware of values(first(resource, 'middlewares'))) {
+    for (const middleware of propertyValues(first(resource, 'middlewares'))) {
       diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware', allowInterpolation));
     }
-    for (const entryPoint of values(first(resource, 'entrypoints'))) {
+    for (const entryPoint of propertyValues(first(resource, 'entrypoints'))) {
       if (allowInterpolation && hasComposeInterpolation(entryPoint)) continue;
       if (workspace.entryPoints.size > 0 && !workspace.entryPoints.has(entryPoint.toLowerCase())) {
         diagnostics.push(issue(first(resource, 'entrypoints')!.valueRange, 'traefik-undefined-entrypoint', `EntryPoint “${entryPoint}” is not defined in the workspace.`, DiagnosticSeverity.Information));
@@ -144,6 +144,10 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     diagnostics.push(issue(document.resources[0]?.range ?? Range.create(0, 0, 0, 1), 'traefik-router-rule', 'IngressRoute has no route match expression.'));
   }
   return diagnostics;
+}
+
+function isParentRouter(resource: TraefikResource, settings: ServerSettings, workspace: WorkspaceDefinitions): boolean {
+  return settings.version === '3.8' && resource.protocol === 'http' && workspace.parentRouters.has(resource.name.toLowerCase());
 }
 
 function validateRule(property: Property, resource: TraefikResource, settings: ServerSettings): Diagnostic[] {
@@ -230,7 +234,7 @@ function validateSecurity(document: AnalyzedDocument): Diagnostic[] {
   for (const router of document.resources.filter((resource) => resource.type === 'routers' && resource.protocol === 'http')) {
     const service = first(router, 'service');
     if (service?.valueText.toLowerCase() !== 'api@internal') continue;
-    const middlewareValues = values(first(router, 'middlewares')).join(',').toLowerCase();
+    const middlewareValues = propertyValues(first(router, 'middlewares')).join(',').toLowerCase();
     if (!/(?:auth|oidc|jwt|forward)/.test(middlewareValues)) {
       diagnostics.push(issue(router.range, 'sec-dashboard-no-auth', `Dashboard router “${router.name}” has no apparent authentication middleware.`));
     }
@@ -246,12 +250,6 @@ function validateSecurity(document: AnalyzedDocument): Diagnostic[] {
 
 function first(resource: TraefikResource, field: string): Property | undefined {
   return resource.properties.get(field)?.[0];
-}
-
-function values(property: Property | undefined): string[] {
-  if (!property) return [];
-  if (Array.isArray(property.value)) return property.value.map(String).flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
-  return property.valueText.split(',').map((value) => value.trim()).filter(Boolean);
 }
 
 function truthy(value: unknown): boolean {

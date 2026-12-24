@@ -12,7 +12,7 @@ import {
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, keyCasing, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { positionContains } from './analyzer';
-import { AnalyzedDocument, ServerSettings, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none') return [];
@@ -99,11 +99,13 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
     certificateResolvers: new Set(),
     services: new Map(),
     middlewares: new Map(),
+    parentRouters: new Set(),
   };
   for (const document of documents) {
     document.entryPoints.forEach((name) => definitions.entryPoints.add(name));
     document.certificateResolvers.forEach((name) => definitions.certificateResolvers.add(name));
     for (const resource of document.resources) {
+      parentRouterNames(resource).forEach((name) => definitions.parentRouters.add(name));
       if (resource.type !== 'services' && resource.type !== 'middlewares') continue;
       const target = resource.type === 'services' ? definitions.services : definitions.middlewares;
       const names = target.get(resource.protocol) ?? new Set<string>();
@@ -112,6 +114,13 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
     }
   }
   return definitions;
+}
+
+function parentRouterNames(resource: TraefikResource): string[] {
+  if (resource.type !== 'routers' || resource.protocol !== 'http') return [];
+  return propertyValues(resource.properties.get('parentrefs')?.[0])
+    .map((reference) => reference.toLowerCase().replace(/@file$/, ''))
+    .filter((name) => name !== resource.name.toLowerCase());
 }
 
 function labelCompletions(line: string, position: Position, settings: ServerSettings): CompletionItem[] {

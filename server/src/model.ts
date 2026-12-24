@@ -18,6 +18,12 @@ export interface Property {
   inherited?: boolean;
 }
 
+export function propertyValues(property: Property | undefined): string[] {
+  if (!property) return [];
+  if (Array.isArray(property.value)) return property.value.map(String).flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
+  return property.valueText.split(',').map((value) => value.trim()).filter(Boolean);
+}
+
 export interface TraefikResource {
   protocol: 'http' | 'tcp' | 'udp';
   type: 'routers' | 'services' | 'middlewares';
@@ -50,6 +56,8 @@ export interface WorkspaceDefinitions {
   certificateResolvers: Set<string>;
   services: Map<string, Set<string>>;
   middlewares: Map<string, Set<string>>;
+  /** HTTP routers that other routers name in parentRefs (multi-layer routing). */
+  parentRouters: Set<string>;
 }
 
 export interface ServerSettings {
