@@ -13,7 +13,7 @@
 - Resolve YAML aliases and merge keys. A router with `<<: *base` inherits the fields of its anchor instead of reporting `<<` as an unknown key and a missing service or rule. Findings in inherited fields are reported at the alias.
 - Stop reporting a missing rule on UDP routers, which have none in Traefik, and a missing service on parent routers in Traefik 3 multi-layer routing. A router counts as a parent when another HTTP router names it in `parentRefs`, in the same file or in another indexed dynamic file. Leaf and standalone routers without a service are still reported.
 - Gateway API: stop reporting `gateway-hostname-not-covered` when a wildcard hostname matches more than one label. A listener with `*.example.com` accepts a route for `foo.test.example.com`, and two wildcards such as `*.example.com` and `*.test.example.com` intersect, as the Gateway API v1.7.1 spec defines.
-- Gateway API: stop reporting `gateway-tls-certificate-required` on a listener that terminates TLS with `tls.options` and no `certificateRefs`. The Gateway API CRD accepts either one; some controllers still require `certificateRefs`.
+- Gateway API: a listener that terminates TLS with `tls.options` and no `certificateRefs` now gets the warning `gateway-tls-options-only` instead of the error `gateway-tls-certificate-required`. The Gateway API CRD accepts it, but Traefik 3.8 and NGINX Gateway Fabric 2.9 reject the listener at runtime.
 
 ### Changed
 
