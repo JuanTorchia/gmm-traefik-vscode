@@ -134,4 +134,70 @@ spec:
     assert.equal(state.resources.length, 1);
     assert.deepEqual(validateGatewayDocument(state, [state]), []);
   });
+
+  it('matches wildcard hostnames across several labels, as Gateway API v1.7.1 defines', () => {
+    // https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/httproute_types.go#L77-L95
+    const cases: readonly (readonly [listener: string, route: string, covered: boolean])[] = [
+      ['*.example.com', '*.example.com', true],
+      ['*.example.com', 'test.example.com', true],
+      ['*.example.com', 'foo.test.example.com', true],
+      ['*.example.com', 'example.com', false],
+      ['*.example.com', 'test.example.net', false],
+      ['*.example.com', 'badexample.com', false],
+      ['test.example.com', '*.example.com', true],
+      ['foo.test.example.com', '*.example.com', true],
+      ['example.com', '*.example.com', false],
+      ['*.example.com', '*.test.example.com', true],
+      ['*.test.example.com', '*.example.com', true],
+      ['*.example.com', '*.example.net', false],
+    ];
+    for (const [listener, hostname, covered] of cases) {
+      const state = scan(`apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: edge }
+spec:
+  gatewayClassName: example
+  listeners:
+    - { name: web, hostname: "${listener}", protocol: HTTP, port: 80 }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: app }
+spec:
+  parentRefs: [{ name: edge }]
+  hostnames: ["${hostname}"]
+`).state;
+      const codes = validateGatewayDocument(state, [state]).map((item) => String(item.code));
+      assert.deepEqual(codes, covered ? [] : ['gateway-hostname-not-covered'], `${listener} and ${hostname}`);
+    }
+  });
+
+  it('accepts certificateRefs or options on listeners that terminate TLS', () => {
+    // https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.1/apis/v1/gateway_types.go#L672
+    const cases: readonly (readonly [protocol: string, tls: string, valid: boolean])[] = [
+      ['HTTPS', '{ options: { example.com/certificate: edge } }', true],
+      ['HTTPS', '{ mode: Terminate, options: { example.com/certificate: edge } }', true],
+      ['TLS', '{ mode: Terminate, options: { example.com/certificate: edge } }', true],
+      ['HTTPS', '{ certificateRefs: [{ name: edge }] }', true],
+      ['TLS', '{ mode: Passthrough }', true],
+      ['HTTPS', '{ options: {} }', false],
+      ['HTTPS', '{ certificateRefs: [], options: {} }', false],
+      ['TLS', '{ mode: Terminate }', false],
+    ];
+    for (const [protocol, tls, valid] of cases) {
+      const state = scan(`apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: edge }
+spec:
+  gatewayClassName: example
+  listeners:
+    - name: secure
+      protocol: ${protocol}
+      port: 443
+      tls: ${tls}
+`).state;
+      const codes = validateGatewayDocument(state, [state]).map((item) => String(item.code));
+      assert.deepEqual(codes, valid ? [] : ['gateway-tls-certificate-required'], `${protocol} ${tls}`);
+    }
+  });
 });
