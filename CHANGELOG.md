@@ -18,6 +18,7 @@
 ### Changed
 
 - Document the public quality evidence and stable release policy: changes accumulate on `main`, releases are limited to Mondays and at most one per week, CI, CodeQL, and upstream catalog drift must pass, and only a disclosed CVE or critical crash may bypass the cadence. No pre-release channel is configured.
+- New extension icon, part of the shared GMM icon set.
 
 ## [0.4.9] - 2026-12-21
 
