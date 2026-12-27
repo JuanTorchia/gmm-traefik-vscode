@@ -73,6 +73,18 @@ describe('upstream Traefik corpus', () => {
     assert.deepEqual(findings, ['integration/resources/compose/docker.yml: Unknown Traefik label “traefik.random.value”.']);
   });
 
+  it('raises no warnings for the command flags of upstream Compose files', () => {
+    const findings: string[] = [];
+    let flags = 0;
+    for (const file of files) {
+      const state = analyzeDocument(TextDocument.create(`file:///corpus/${encodeURIComponent(virtualName(file))}`, 'yaml', 1, fs.readFileSync(file, 'utf8')));
+      flags += state.commandFlags.length;
+      findings.push(...validateDocument({ ...state, properties: [], resources: [] }, DEFAULT_SETTINGS, collectWorkspaceDefinitions([]), ['/corpus']).map(({ message }) => `${virtualName(file)}: ${message}`));
+    }
+    assert.ok(flags > 20, `Only ${flags} command flags in the corpus`);
+    assert.deepEqual(findings, []);
+  });
+
   it('raises missing rule or service warnings only for HTTP routers without a rule', () => {
     const findings: string[] = [];
     for (const file of files) {

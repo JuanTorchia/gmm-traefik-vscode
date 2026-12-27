@@ -549,7 +549,7 @@ networks:
     external: true
 `;
     assert.equal(classifyDocument('/workspace/traefik.yml', stack), 'compose');
-    assert.deepEqual(validate('traefik.yml', stack).map((d) => `${d.range.start.line}:${d.code}`), ['13:traefik-unknown-key', '12:sec-dashboard-no-auth']);
+    assert.deepEqual(validate('traefik.yml', stack).map((d) => `${d.range.start.line}:${d.code}`), ['13:traefik-unknown-key', '16:traefik-wrong-version', '12:sec-dashboard-no-auth']);
     assert.equal(classifyDocument('/workspace/traefik.yaml', 'services:\n  web:\n    image: nginx\n'), 'none');
     assert.equal(classifyDocument('/workspace/traefik.yml', 'entryPoints:\n  web:\n    address: ":80"\nproviders:\n  docker: {}\n'), 'static');
   });
@@ -573,5 +573,96 @@ networks:
     );
     assert.equal(classifyDocument('/workspace/stackdriver.yml', 'services:\n  web:\n    labels:\n      - traefik.enable=true\n'), 'none');
     assert.equal(classifyDocument('/workspace/haystack.yml', 'services:\n  web:\n    labels:\n      - traefik.enable=true\n'), 'none');
+  });
+});
+
+describe('static catalog lists of objects', () => {
+  it('accepts the gateways of the Kubernetes Gateway provider', () => {
+    assert.deepEqual(validate('traefik.yml', 'providers:\n  kubernetesGateway:\n    gateways:\n      - name: main\n        namespace: infra\n'), []);
+  });
+});
+
+describe('Traefik flags in the command of a Compose service', () => {
+  const service = (image: string, ...lines: string[]): string => ['services:', '  proxy:', `    image: ${image}`, ...lines.map((line) => `    ${line}`), ''].join('\n');
+  const list = (image: string, ...flags: string[]): string => service(image, 'command:', ...flags.map((flag) => `  - ${flag}`));
+  const flagged = (text: string, overrides: Partial<ServerSettings> = {}): string[] => {
+    const lines = text.split('\n');
+    return validate('docker-compose.yml', text, overrides).map(({ range, code }) =>
+      `${code} ${lines[range.start.line].slice(range.start.character, range.end.character)}`);
+  };
+
+  it('reports unknown flags in a file without Traefik labels', () => {
+    const text = list('traefik:v3.8',
+      '--entrypoints.websecure.address=:443',
+      '--certificatesresolvers.le.acme.tlschalenge=true',
+      '"--providers.docker.exposedByDefaul=false"',
+      '--entryPoints.web.http.redirections.entryPoint.too=websecure');
+    assert.equal(classifyDocument('/workspace/docker-compose.yml', text), 'compose');
+    assert.deepEqual(flagged(text), [
+      'traefik-unknown-key --certificatesresolvers.le.acme.tlschalenge',
+      'traefik-unknown-key --providers.docker.exposedByDefaul',
+      'traefik-unknown-key --entryPoints.web.http.redirections.entryPoint.too',
+    ]);
+    assert.equal(validate('docker-compose.yml', text)[0].message, 'Unknown Traefik flag “--certificatesresolvers.le.acme.tlschalenge”.');
+    assert.deepEqual(flagged(text, { validate: false }), []);
+  });
+
+  it('accepts every spelling that Traefik accepts', () => {
+    assert.deepEqual(flagged(list('traefik:v3.8',
+      '--API.InSecure=true', '-api.dashboard', '--entrypoints.web', '--entrypoints.web.address', '":80"',
+      '--log.maxage', '"-1"',
+      '--entryPoints.web.http.tls.domains[0].main=example.com', '--entryPoints.web.http.tls.domains[0].sans[0]=a.example.com',
+      '--entryPoints.web.forwardedHeaders.trustedIPs[0]=10.0.0.1', '--metrics.prometheus.buckets=0.1,0.3',
+      '--tracing.resourceAttributes.service.name=proxy', '--accesslog.fields.headers.names.User-Agent=keep',
+      '--providers.plugin.custom.any.setting=1', '--experimental.plugins.demo.settings.envs=A',
+      '--providers.kubernetesGateway.gateways[0].name=main',
+      '--certificatesresolvers.${RESOLVER:-le.x}.acme.email=$EMAIL', '--${PREFIX}.email=a@example.com')), []);
+  });
+
+  it('picks the catalog from the image tag instead of the version setting', () => {
+    const swarm = '--providers.docker.swarmMode=true';
+    for (const image of ['traefik', 'traefik:latest', 'docker.io/library/traefik:v3.1', 'traefik:3.8.3@sha256:0123']) {
+      assert.deepEqual(flagged(list(image, swarm), { version: '2.11' }), ['traefik-wrong-version --providers.docker.swarmMode'], image);
+    }
+    assert.equal(validate('docker-compose.yml', list('traefik:v3.8', swarm))[0].message,
+      'Flag “--providers.docker.swarmMode” belongs to Traefik 2.11, but the service image runs Traefik v3.');
+    for (const image of ['traefik:v2.11', 'traefik:2', 'traefik:${VERSION}', 'traefik:${VERSION:-v3.8}', '${IMAGE:-traefik:${VERSION:-3.8}}', 'traefik@sha256:0123']) {
+      assert.deepEqual(flagged(list(image, swarm, '--api.insecur=true')), ['traefik-unknown-key --api.insecur'], image);
+    }
+    assert.deepEqual(flagged(list('traefik:v2.11', '--providers.swarm=true')), ['traefik-wrong-version --providers.swarm']);
+    assert.deepEqual(flagged(list('traefik:v2.8', '--hub.tls.insecure=true', '--providers.redis.token=x')), []);
+  });
+
+  it('ignores services that do not run a supported Traefik with these arguments', () => {
+    for (const image of ['traefik/whoami', 'nginx', 'traefik:1.7', 'traefik:v3.0.0-beta3', 'traefik:picodon', 'example/traefik-hub:v3']) {
+      assert.deepEqual(flagged(list(image, '--foo.bar=1')), [], image);
+    }
+    assert.deepEqual(flagged(service('traefik:v3.8', 'entrypoint: ["sh", "-c"]', 'command: ["--foo.bar=1"]')), []);
+    assert.deepEqual(flagged(service('traefik:v3.8', 'command: sh -c "traefik --foo.bar=1"')), []);
+    assert.deepEqual(flagged(service('traefik:v3.8', 'entrypoint: traefik', 'command: ["--foo.bar=1"]')), ['traefik-unknown-key --foo.bar']);
+  });
+
+  it('stops where Traefik stops reading flags', () => {
+    assert.deepEqual(flagged(list('traefik:v3.8', '--api=true', 'x', '--foo=1')), []);
+    assert.deepEqual(flagged(list('traefik:v3.8', '--api', '--', '--foo=1')), []);
+    assert.deepEqual(flagged(list('traefik:v3.8', '--configFile=/traefik.yml', '--foo=1')), []);
+    assert.deepEqual(flagged(list('traefik:v3.8', '# --foo=1', '--api')), []);
+    assert.deepEqual(flagged(list('traefik:v3.8', 'traefik', '--foo=1')), ['traefik-unknown-key --foo']);
+  });
+
+  it('reads string, block and inline commands', () => {
+    assert.deepEqual(flagged(service('traefik:v3.8', 'command: --api.insecure=true --providers.dockr=true')), ['traefik-unknown-key --providers.dockr']);
+    for (const style of ['>', '>-', '|']) {
+      assert.deepEqual(flagged(service('traefik:v3.8', `command: ${style}`, '  --api.insecure=true', '  --providers.docker.constraints="Label(`a b`, `c`)"', '  --log.leve=DEBUG')),
+        ['traefik-unknown-key --log.leve'], style);
+    }
+    assert.deepEqual(flagged(service('traefik:v3.8', 'command: |', '  --api.insecure=true \\', '  --log.leve=DEBUG')), ['traefik-unknown-key --log.leve']);
+    assert.deepEqual(flagged(service('traefik:v3.8', 'command: ["--api", "--pingg"]')), ['traefik-unknown-key --pingg']);
+  });
+
+  it('follows anchors and merge keys, and skips names rendered by templates', () => {
+    const merged = 'x-proxy: &proxy\n  image: traefik:v3.8\n  command: [--foo=1]\nservices:\n  a:\n    <<: *proxy\n';
+    assert.deepEqual(flagged(merged), ['traefik-unknown-key *proxy']);
+    assert.deepEqual(flagged(list('traefik:v3.8', '--entrypoints.{{ name }}.address=:80', '--{{ option }}=1', '--foo=1')), ['traefik-unknown-key --foo']);
   });
 });

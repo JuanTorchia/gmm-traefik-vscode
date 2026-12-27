@@ -38,12 +38,21 @@ export interface CertificateReference {
   range: Range;
 }
 
+/** Static option given as a flag in the `command` of a Compose service that runs Traefik. */
+export interface CommandFlag {
+  name: string;
+  range: Range;
+  /** Catalogs of the Traefik versions the service image may run. */
+  versions: ServerSettings['version'][];
+}
+
 export interface AnalyzedDocument {
   uri: string;
   fileName: string;
   text: string;
   kind: DocumentKind;
   properties: Property[];
+  commandFlags: CommandFlag[];
   resources: TraefikResource[];
   entryPoints: Set<string>;
   certificateResolvers: Set<string>;

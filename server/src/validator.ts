@@ -1,5 +1,5 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownPath, normalizeCatalogPath } from './catalog';
+import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, normalizeCatalogPath } from './catalog';
 import { AnalyzedDocument, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 
@@ -18,6 +18,7 @@ export function validateDocument(
   const diagnostics = [...document.syntaxDiagnostics];
   if (!settings.validate) return diagnostics;
   diagnostics.push(...validateCatalog(document, settings));
+  diagnostics.push(...validateCommandFlags(document));
   if (document.kind === 'static' && settings.version === '3.8') {
     diagnostics.push(...validateGatewaySelection(document));
   }
@@ -91,6 +92,17 @@ function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): 
     });
   }
   return diagnostics;
+}
+
+/** The image tag, not the version setting, tells which Traefik reads these flags. */
+function validateCommandFlags(document: AnalyzedDocument): Diagnostic[] {
+  return document.commandFlags.flatMap(({ name, range, versions }) => {
+    if (versions.some((version) => isKnownFlag(version, name))) return [];
+    const otherVersion = versions.includes('3.8') ? '2.11' : '3.8';
+    return !versions.includes(otherVersion) && isKnownFlag(otherVersion, name)
+      ? issue(range, 'traefik-wrong-version', `Flag “--${name}” belongs to Traefik ${otherVersion}, but the service image runs Traefik v${versions[0][0]}.`)
+      : issue(range, 'traefik-unknown-key', `Unknown Traefik flag “--${name}”.`);
+  });
 }
 
 function validateCrdCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {

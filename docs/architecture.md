@@ -1,6 +1,6 @@
 # Architecture
 
-The extension client starts lazily only when a Traefik-named file, a Compose file containing `traefik.*`, a recognizable file-provider document, or a Traefik CRD is opened.
+The extension client starts lazily only when a Traefik-named file, a Compose file containing `traefik.*` or a Traefik service with a `command`, a recognizable file-provider document, or a Traefik CRD is opened.
 
 The server classifies documents before parsing. Non-Traefik YAML returns an empty model. Relevant YAML is parsed with source ranges, TOML is parsed line-by-line with table tracking, and labels are restricted to the `traefik.*` spans. All label matching is case-insensitive.
 

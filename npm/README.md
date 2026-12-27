@@ -4,7 +4,7 @@ Language server for Traefik 2.11 and 3.8 configuration. It provides diagnostics,
 
 - static configuration (`traefik.yml`, `traefik.yaml`, `traefik.toml`)
 - file-provider routing in YAML and TOML
-- `traefik.*` labels in Docker Compose and Swarm files
+- `traefik.*` labels in Docker Compose and Swarm files, and the flags in the `command` of their Traefik services
 - Traefik Kubernetes CRDs and Gateway API resources
 
 Files that are not Traefik configuration get no diagnostics.

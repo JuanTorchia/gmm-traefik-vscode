@@ -5,9 +5,11 @@
 ### Added
 
 - Run the language server outside VS Code. The `traefik-language-server` npm package provides a `traefik-language-server --stdio` command with the Traefik and Gateway API catalogs included, and the README has setup for Neovim and Helix. The package uses the version of the extension.
+- Validate the static options given as flags in the `command` of a Compose or Swarm service that runs Traefik, also in files without Traefik labels. Unknown flags such as `--certificatesresolvers.le.acme.tlschalenge` or `--providers.docker.exposedByDefaul`, which stop Traefik from starting, get a warning, and so do flags that the major version of the image does not have, such as `--providers.docker.swarmMode` with `traefik:v3.8`. The image tag selects the catalog, not `traefik.version`. Commands that Traefik does not read as flags are left alone: another `entrypoint`, a shell command, `--configFile`, and version 1, pre-release or custom image tags.
 
 ### Fixed
 
+- Accept `name` and `namespace` in `providers.kubernetesGateway.gateways` in static configuration instead of reporting them as unknown keys.
 - Language server: accept clients that have no `traefik` settings, that send only `rootUri` as the workspace, or that do not support registering for configuration changes.
 - Stop claiming YAML that belongs to other tools. A file is dynamic configuration only when a Traefik section is a direct child of its root key (`http.routers`, `tcp.services`, `tls.options`, `tls.stores`...). A Home Assistant `configuration.yaml` or a Nuclei template with a top-level `http:` and an unrelated `options:` or `services:` elsewhere no longer gets unknown-key warnings. Quoted root keys (`"http":`) and flow mappings (`http: { routers: ... }`) are now recognized.
 - Resolve YAML aliases and merge keys. A router with `<<: *base` inherits the fields of its anchor instead of reporting `<<` as an unknown key and a missing service or rule. Findings in inherited fields are reported at the alias.
