@@ -42,6 +42,7 @@ Only a fix for a disclosed CVE or a critical crash that prevents normal use may 
 | Kubernetes Gateway provider | [YAML](examples/gateway-provider/traefik.yml) · [TOML](examples/gateway-provider/traefik.toml) | Traefik 3.8 flags conflicting `gatewayClass` and `labelSelector` values and warns about legacy selectors. |
 | Dynamic routers, references, outline and navigation | [`examples/dynamic/routes.yml`](examples/dynamic/routes.yml) | Lists router/service symbols and reports two unresolved references. |
 | Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment, including middleware options. |
+| Traefik flags in a Compose `command` | [`examples/compose/compose.flags.yml`](examples/compose/compose.flags.yml) | Flags a misspelled certificate resolver option in a file without labels. |
 | Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Completes and validates `Middleware` fields in multi-document manifests. |
 | Kubernetes Gateway API | [`examples/gateway-api/gateway.yml`](examples/gateway-api/gateway.yml) | Provides schema completion and flags the missing TLS certificate reference. |
 | Certificate checks and CertView | [`examples/certificates/routes.yml`](examples/certificates/routes.yml) | Shows certificate metadata, expiry/key diagnostics and the CertView CodeLens. |
@@ -53,11 +54,12 @@ See the [examples guide](examples/README.md) for adaptation notes. CI opens ever
 - Static `traefik.yml`, `traefik.yaml` and `traefik.toml` files. A `traefik.yml` that is really a Compose or Swarm stack (top-level `services` with an `image` or `build`) is validated as Compose, labels included.
 - Dynamic file-provider YAML and TOML: HTTP, TCP and UDP routers, services, middlewares and TLS.
 - Case-insensitive `traefik.*` Docker, Compose and Swarm labels inside Compose YAML.
+- Static options given as flags (`--providers.docker=true`) in the `command` of a Compose or Swarm service that runs the `traefik` image, with or without labels. The image tag selects the 2.11 or 3.8 catalog; version 1, pre-release and custom tags are skipped.
 - Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs, including Helm templates: outline, plus completion, hover and validation of `Middleware`/`MiddlewareTCP` fields from the official CRD schemas.
 - Kubernetes Gateway API v1/v1beta1 `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` resources.
 - Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation, including every HTTP and TCP middleware page of the v3 reference. A weekly CI job fails when upstream documents an option the catalog lacks.
 
-The extension deliberately does not register a replacement YAML language. Ordinary YAML and Compose files without Traefik labels get no diagnostics, completion, hover or outline entries.
+The extension deliberately does not register a replacement YAML language. Ordinary YAML and Compose files without Traefik labels or a Traefik service with a `command` get no diagnostics, completion, hover or outline entries.
 
 ## Features
 
@@ -66,6 +68,7 @@ The extension deliberately does not register a replacement YAML language. Ordina
 ![Diagnostics](docs/images/diagnostics.png)
 
 - Unknown keys, and keys that only exist in the other Traefik version, including middleware options such as a misspelled `basicAuth.userz` in YAML, TOML, labels and `Middleware` CRDs.
+- Unknown flags in the `command` of a Traefik service in Compose, such as `--certificatesresolvers.le.acme.tlschalenge`, which stop Traefik from starting, and flags that the major version of the image does not have.
 - Router rule syntax checks (unbalanced expressions), including v2/v3 matcher differences such as named `HostRegexp` placeholders.
 - Undefined service, middleware, entryPoint and certificate-resolver references across the workspace (`api@internal` and other provider references are understood).
 - Routers without a rule or service, and duplicate routers.
@@ -199,7 +202,7 @@ This table is generated from [`package.json`](package.json); `npm run docs:setti
 
 ### Why is an ordinary YAML file ignored?
 
-The extension activates only when content is recognizably Traefik configuration. This avoids competing with the YAML extension on unrelated files. Use a conventional `traefik.yml`, Compose file with `traefik.*` labels, Traefik CRD, or Gateway API resource.
+The extension activates only when content is recognizably Traefik configuration. This avoids competing with the YAML extension on unrelated files. Use a conventional `traefik.yml`, Compose file with `traefik.*` labels or a Traefik service with a `command`, Traefik CRD, or Gateway API resource.
 
 ### Why does a reference look unresolved?
 

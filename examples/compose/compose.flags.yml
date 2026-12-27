@@ -1,0 +1,20 @@
+# Flags of a Traefik service are validated without any traefik.* label.
+# Traefik does not start with a flag it does not know: "tlschalenge" below is a deliberate typo of "tlschallenge".
+# EXPECT: traefik-unknown-key
+services:
+  traefik:
+    image: traefik:v3.8
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedByDefault=false
+      - --entryPoints.websecure.address=:443
+      - --certificatesResolvers.le.acme.email=admin@example.com
+      - --certificatesResolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesResolvers.le.acme.tlschalenge=true
+    ports:
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+volumes:
+  letsencrypt:

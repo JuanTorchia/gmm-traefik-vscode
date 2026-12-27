@@ -8,6 +8,7 @@ These commented configurations are intentionally small enough to study and reali
 | Kubernetes Gateway provider (3.8) | [YAML](gateway-provider/traefik.yml) · [TOML](gateway-provider/traefik.toml) | Conflicting options in YAML and a deprecated selector in TOML. |
 | File-provider routing | [`dynamic/routes.yml`](dynamic/routes.yml) | Routers, services, middleware references, outline, navigation, and expected reference diagnostics. |
 | Docker labels | [`compose/docker-compose.yml`](compose/docker-compose.yml) | List-form labels, segment completion, router rules, service ports, middleware options, and an expected unknown-option diagnostic. |
+| Flags in a Compose `command` | [`compose/compose.flags.yml`](compose/compose.flags.yml) | A Traefik service without labels and an expected unknown-flag diagnostic. |
 | Traefik CRD | [`kubernetes/ingressroute.yml`](kubernetes/ingressroute.yml) | Multi-document `Middleware` and `IngressRoute` resources, with completion and validation of middleware fields. |
 | Gateway API | [`gateway-api/gateway.yml`](gateway-api/gateway.yml) | A TLS listener and the expected missing-certificate diagnostic. |
 | Certificate inspection | [`certificates/routes.yml`](certificates/routes.yml) | `certFile`/`keyFile` hover, an expected safe key-mismatch diagnostic, and CertView CodeLens using local demo material. |

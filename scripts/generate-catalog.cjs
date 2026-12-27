@@ -393,7 +393,7 @@ function isVariableName(current, section) {
 }
 
 function normalizePath(value, section) {
-  let result = value.trim().replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\[n\]/gi, '._index_');
+  let result = value.trim().replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\[(?:n|\d+)\]/gi, '._index_');
   if (section === 'labels' && !result.toLowerCase().startsWith('traefik.')) return undefined;
   result = result
     .replace(/<[^>]*name[^>]*>/gi, '_name_')

@@ -6426,17 +6426,17 @@
         {
           "path": "entrypoints._name_.http.tls.domains._index_",
           "description": "Traefik configuration section.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
         },
         {
           "path": "entrypoints._name_.http.tls.domains._index_.main",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+          "description": "Default subject name.",
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
         },
         {
           "path": "entrypoints._name_.http.tls.domains._index_.sans",
-          "description": "Official Traefik configuration field.",
-          "source": "https://doc.traefik.io/traefik/reference/static-configuration/file.yaml"
+          "description": "Subject alternative names.",
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
         },
         {
           "path": "entrypoints._name_.http.tls.options",
@@ -7951,6 +7951,21 @@
         {
           "path": "providers.kubernetesgateway.gateways",
           "description": "Scopes the provider to specific Gateways.",
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+        },
+        {
+          "path": "providers.kubernetesgateway.gateways._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+        },
+        {
+          "path": "providers.kubernetesgateway.gateways._index_.name",
+          "description": "Defines the resource name.",
+          "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
+        },
+        {
+          "path": "providers.kubernetesgateway.gateways._index_.namespace",
+          "description": "Defines the resource namespace.",
           "source": "https://doc.traefik.io/traefik/reference/install-configuration/configuration-options/"
         },
         {

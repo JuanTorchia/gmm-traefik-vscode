@@ -5,7 +5,8 @@ import { Alias, isAlias, isMap, isNode, isPair, isScalar, isSeq, Node as YAMLNod
 import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-parser';
 import { splitLabelPath } from './catalog';
 import { isDynamicYaml } from './dynamicYaml';
-import { AnalyzedDocument, CertificateReference, DocumentKind, Property, TraefikResource } from './model';
+import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, Property, TraefikResource } from './model';
+import { CommandArgument, flagArguments, flagName, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
 const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
@@ -13,6 +14,8 @@ const COMPOSE_CONTENT = /^services\s*:/m;
 const COMPOSE_SERVICE_IMAGE = /^\s+(?:image|build)\s*:/m;
 const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
 const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
+const TRAEFIK_IMAGE = /\bimage["']?\s*:.*traefik/i;
+const COMMAND_KEY = /\bcommand["']?\s*:/;
 const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
 const LABEL_KEY_PATTERN = 'traefik\\.(?:[A-Za-z0-9_.\\[\\]-]|\\$\\{[^}\\r\\n]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*)+';
 const LIST_LABEL = new RegExp(`^\\s*-\\s*["']?(${LABEL_KEY_PATTERN})\\s*=\\s*(.*?)["']?\\s*$`, 'i');
@@ -34,17 +37,18 @@ export function classifyDocument(fileName: string, text: string): DocumentKind {
   const base = path.basename(fileName).toLowerCase();
   if (/^traefik\.(?:ya?ml|toml)$/.test(base)) {
     if (!COMPOSE_CONTENT.test(text) || !COMPOSE_SERVICE_IMAGE.test(text)) return 'static';
-    return isComposeWithTraefikLabels(text) ? 'compose' : 'none';
+    return isTraefikCompose(text) ? 'compose' : 'none';
   }
-  if (COMPOSE_FILE.test(base) && isComposeWithTraefikLabels(text)) return 'compose';
+  if (COMPOSE_FILE.test(base) && isTraefikCompose(text)) return 'compose';
   if (/^\s*apiVersion:\s*traefik\.io\//im.test(text) && TRAEFIK_KINDS.test(text)) return 'kubernetes';
   if (/\[(?:http|tcp|udp)\.(?:routers|services|middlewares|serverstransports)\./i.test(text)) return 'dynamic';
   if (isDynamicYaml(text)) return 'dynamic';
   return 'none';
 }
 
-function isComposeWithTraefikLabels(text: string): boolean {
-  return !KUBERNETES_API_VERSION.test(text) && COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text);
+function isTraefikCompose(text: string): boolean {
+  if (KUBERNETES_API_VERSION.test(text)) return false;
+  return (COMPOSE_LABELS_SECTION.test(text) && TRAEFIK_LABEL_LINE.test(text)) || (TRAEFIK_IMAGE.test(text) && COMMAND_KEY.test(text));
 }
 
 function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKind): AnalyzedDocument {
@@ -335,7 +339,79 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
       valueStart,
     ));
   }
-  return finish(document.uri, fileName, document.getText(), 'compose', properties, []);
+  const analyzed = finish(document.uri, fileName, document.getText(), 'compose', properties, []);
+  analyzed.commandFlags = collectCommandFlags(document);
+  return analyzed;
+}
+
+function collectCommandFlags(document: TextDocument): CommandFlag[] {
+  const text = document.getText();
+  if (!TRAEFIK_IMAGE.test(text) || !COMMAND_KEY.test(text)) return [];
+  const masked = maskGoTemplates(text);
+  return parseAllDocuments(masked, { keepSourceTokens: true, uniqueKeys: false }).flatMap((yamlDocument) => {
+    if (yamlDocument.errors.length > 0 || !isMap(yamlDocument.contents)) return [];
+    const root: YamlWalk = { document, properties: [], aliases: new AliasResolver(yamlDocument.contents) };
+    const services = yamlField(yamlDocument.contents, 'services', root);
+    if (!isMap(services?.node)) return [];
+    return yamlEntries(services.node, services.walk).flatMap(({ pair, walk }) => {
+      const service = walk.aliases.resolve(pair.value);
+      return isMap(service) ? serviceFlags(service, throughAlias(walk, pair.value), masked) : [];
+    });
+  });
+}
+
+function serviceFlags(service: YAMLMap<unknown, unknown>, walk: YamlWalk, masked: string): CommandFlag[] {
+  const command = yamlField(service, 'command', walk);
+  const versions = traefikImageCatalogs(scalarString(yamlField(service, 'image', walk)?.node) ?? '');
+  if (!command || !versions) return [];
+  const entrypoint = yamlField(service, 'entrypoint', walk);
+  if (entrypoint && !runsTraefik(commandArguments(entrypoint, masked).map((argument) => argument.text))) return [];
+  const text = walk.document.getText();
+  return flagArguments(commandArguments(command, masked))
+    // Names rendered by a template are unknown until deployment.
+    .filter(({ start, end }) => text.slice(start, end) === masked.slice(start, end))
+    .map(({ text: argument, start, end }) => ({ name: flagName(argument), range: offsetsToRange(walk.document, start, end), versions }));
+}
+
+/** Arguments of a `command` or `entrypoint`; the range of a flag covers its name when it is written literally. */
+function commandArguments({ node, walk }: YamlValue, masked: string): CommandArgument[] {
+  if (isSeq(node)) {
+    return node.items.flatMap((item) => {
+      const itemNode = walk.aliases.resolve(item);
+      const text = scalarString(itemNode);
+      if (text === undefined) return [];
+      const [start, end] = throughAlias(walk, item).alias ?? nodeOffsets(itemNode);
+      return [locateArgument(text, start, end, masked) ?? { text, start, end }];
+    });
+  }
+  const command = scalarString(node);
+  if (command === undefined) return [];
+  const [start, end] = walk.alias ?? nodeOffsets(node);
+  let cursor = start;
+  return splitCommand(command).map((text) => {
+    const located = locateArgument(text, cursor, end, masked);
+    if (located) cursor = located.end;
+    return located ?? { text, start, end };
+  });
+}
+
+function locateArgument(text: string, from: number, to: number, source: string): CommandArgument | undefined {
+  const name = text.split('=', 1)[0];
+  const offset = source.slice(from, to).indexOf(name);
+  return offset < 0 ? undefined : { text, start: from + offset, end: from + offset + name.length };
+}
+
+interface YamlValue {
+  node: unknown;
+  walk: YamlWalk;
+}
+
+function yamlField(map: YAMLMap<unknown, unknown>, key: string, walk: YamlWalk): YamlValue | undefined {
+  const entry = yamlEntries(map, walk).find((candidate) => candidate.key === key);
+  if (!entry) return undefined;
+  const node = entry.walk.aliases.resolve(entry.pair.value);
+  if (isScalar(node) && node.value === null) return undefined;
+  return { node, walk: throughAlias(entry.walk, entry.pair.value) };
 }
 
 function analyzeKubernetes(document: TextDocument, fileName: string): AnalyzedDocument {
@@ -382,7 +458,7 @@ function finish(
     if (pathParts[0] === 'entrypoints' && pathParts[1]) entryPoints.add(pathParts[1].toLowerCase());
     if (pathParts[0] === 'certificatesresolvers' && pathParts[1]) certificateResolvers.add(pathParts[1].toLowerCase());
   }
-  return { uri, fileName, text, kind, properties, resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+  return { uri, fileName, text, kind, properties, commandFlags: [], resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
 }
 
 function collectResources(properties: Property[], kind: DocumentKind): TraefikResource[] {
@@ -505,7 +581,7 @@ function fileNameFromUri(uri: string): string {
 }
 
 function empty(uri: string, fileName: string, text: string): AnalyzedDocument {
-  return { uri, fileName, text, kind: 'none', properties: [], resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
+  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
 }
 
 export function positionContains(range: Range, position: Position): boolean {

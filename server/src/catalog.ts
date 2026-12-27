@@ -50,6 +50,17 @@ const HUB_MIDDLEWARES = ['apikey', 'distributedratelimit', 'hmac', 'jwt', 'ldap'
 
 const LABEL_ONLY = entries(['traefik.enable', 'traefik.docker.network'], 'Traefik Docker/Swarm label.');
 
+// Options that Traefik 2.0 to 2.10 accept and the 2.11 reference no longer has.
+const EARLIER_V2_FLAGS = entries([
+  'entrypoints._name_.enablehttp3', 'experimental.devplugin.gopath', 'experimental.devplugin.modulename',
+  'experimental.hub', 'hub', 'hub.tls.ca', 'hub.tls.cert', 'hub.tls.insecure', 'hub.tls.key',
+  'providers.consul.password', 'providers.consul.username', 'providers.etcd.namespace', 'providers.etcd.token',
+  'providers.kubernetescrd.disablepasshostheaders', 'providers.kubernetesingress.disablepasshostheaders',
+  'providers.redis.namespace', 'providers.redis.token', 'providers.zookeeper.namespace', 'providers.zookeeper.token',
+  'providers.zookeeper.tls.ca', 'providers.zookeeper.tls.caoptional', 'providers.zookeeper.tls.cert',
+  'providers.zookeeper.tls.insecureskipverify', 'providers.zookeeper.tls.key',
+], 'Traefik static configuration option.');
+
 const cache = new Map<string, CatalogEntry[]>();
 
 export function getEntries(version: ServerSettings['version'], kind: CatalogKind): CatalogEntry[] {
@@ -100,6 +111,23 @@ export function findEntry(entriesToSearch: CatalogEntry[], actualPath: string[])
 
 export function isKnownPath(entriesToSearch: CatalogEntry[], actualPath: string[]): boolean {
   return findEntry(entriesToSearch, actualPath) !== undefined;
+}
+
+/** Whether Traefik accepts a command-line flag, given without its leading dashes. */
+export function isKnownFlag(version: ServerSettings['version'], name: string): boolean {
+  const flags = version === '2.11' ? [...getEntries(version, 'static'), ...EARLIER_V2_FLAGS] : getEntries(version, 'static');
+  const path = normalizeCatalogPath(splitLabelPath(name));
+  // A variable that starts the name may hold several segments.
+  if (hasComposeInterpolation(path[0])) return true;
+  // Lists of plain values accept an index: --entryPoints.web.forwardedHeaders.trustedIPs[0].
+  if (/^\d+$/.test(path.at(-1) ?? '')) path.pop();
+  return isKnownPath(flags, path) || flags.some((entry) => path.length > entry.path.split('.').length
+    && isFreeFormMap(entry, flags) && prefixMatches(entry.path.split('.'), path.slice(0, entry.path.split('.').length)));
+}
+
+/** Maps of plain values, whose keys may contain dots: --tracing.resourceAttributes.service.name. */
+function isFreeFormMap(entry: CatalogEntry, all: CatalogEntry[]): boolean {
+  return entry.path.endsWith('._name_') && !all.some((other) => other.path.startsWith(`${entry.path}.`));
 }
 
 export function completionChildren(entriesToSearch: CatalogEntry[], parent: string[]): string[] {
