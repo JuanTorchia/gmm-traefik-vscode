@@ -1,6 +1,9 @@
 import {
+  CodeAction,
+  CodeActionKind,
   CompletionItem,
   CompletionItemKind,
+  Diagnostic,
   DocumentSymbol,
   Hover,
   MarkupKind,
@@ -12,6 +15,7 @@ import {
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, keyCasing, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { positionContains } from './analyzer';
+import { backtickEdits, parseRule } from './rule';
 import { AnalyzedDocument, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
@@ -73,6 +77,23 @@ export function provideHover(document: AnalyzedDocument, position: Position, set
   };
 }
 
+export function provideCodeActions(document: AnalyzedDocument, textDocument: TextDocument, range: Range, diagnostics: Diagnostic[]): CodeAction[] {
+  return document.resources.filter((resource) => resource.type === 'routers').flatMap((resource) => {
+    const rule = resource.properties.get('rule')?.[0];
+    if (!rule || !positionContains(rule.valueRange, range.start) && !positionContains(range, rule.valueRange.start)) return [];
+    const edits = backtickEdits(rule.valueText, parseRule(rule.valueText).singleQuoted, textDocument.getText(rule.valueRange));
+    if (!edits) return [];
+    const offset = textDocument.offsetAt(rule.valueRange.start);
+    return {
+      title: 'Replace single quotes with backticks',
+      kind: CodeActionKind.QuickFix,
+      isPreferred: true,
+      diagnostics: diagnostics.filter((diagnostic) => diagnostic.code === 'traefik-rule-syntax' && positionContains(rule.valueRange, diagnostic.range.start)),
+      edit: { changes: { [document.uri]: edits.map(([start, end]) => TextEdit.replace(Range.create(textDocument.positionAt(offset + start), textDocument.positionAt(offset + end)), '`')) } },
+    };
+  });
+}
+
 export function provideSymbols(document: AnalyzedDocument): DocumentSymbol[] {
   const groups = new Map<string, DocumentSymbol>();
   for (const resource of document.resources) {
@@ -100,8 +121,10 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
     services: new Map(),
     middlewares: new Map(),
     parentRouters: new Set(),
+    defaultsToRuleSyntaxV2: false,
   };
   for (const document of documents) {
+    definitions.defaultsToRuleSyntaxV2 ||= document.defaultsToRuleSyntaxV2;
     document.entryPoints.forEach((name) => definitions.entryPoints.add(name));
     document.certificateResolvers.forEach((name) => definitions.certificateResolvers.add(name));
     for (const resource of document.resources) {

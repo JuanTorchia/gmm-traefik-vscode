@@ -1,0 +1,22 @@
+# Router rules are checked with the grammar Traefik uses. Traefik drops the first three routers below.
+# "single-quotes" has a quick fix that writes the backticks. "two-hosts" is valid in Traefik 2 only.
+# EXPECT: traefik-rule-syntax traefik-rule-syntax traefik-rule-version
+http:
+  routers:
+    single-quotes:
+      rule: Host('shop.example.com')
+      service: shop
+    missing-operator:
+      rule: Host(`shop.example.com`) PathPrefix(`/api`)
+      service: shop
+    two-hosts:
+      rule: Host(`shop.example.com`, `www.example.com`)
+      service: shop
+    valid:
+      rule: (Host(`shop.example.com`) || Host(`www.example.com`)) && !PathPrefix(`/internal`)
+      service: shop
+  services:
+    shop:
+      loadBalancer:
+        servers:
+          - url: http://shop:8080

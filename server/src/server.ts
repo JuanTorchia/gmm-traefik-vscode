@@ -1,4 +1,6 @@
 import {
+  CodeAction,
+  CodeActionKind,
   CodeLens,
   CompletionItem,
   createConnection,
@@ -18,7 +20,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument } from './analyzer';
 import { certificateHover, certificateLenses } from './certificates';
 import { AnalyzedDocument, DEFAULT_SETTINGS } from './model';
-import { collectWorkspaceDefinitions, provideCompletions, provideHover, provideSymbols } from './providers';
+import { collectWorkspaceDefinitions, provideCodeActions, provideCompletions, provideHover, provideSymbols } from './providers';
 import { validateDocument } from './validator';
 import { GatewayDocument, isGatewayYaml, provideGatewayCompletions, provideGatewayHover, scanGatewayDocument, validateGatewayDocument } from './gateway';
 import { loadGatewayWorkspace } from './gateway/workspace';
@@ -49,6 +51,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
       hoverProvider: true,
       documentSymbolProvider: true,
       codeLensProvider: { resolveProvider: false },
+      codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
     },
   };
 });
@@ -95,6 +98,12 @@ connection.onHover((params): Hover | null => {
   const state = analyzed.get(params.textDocument.uri);
   if (!state) return null;
   return certificateHover(state, params.position, workspaceRoots) ?? provideHover(state, params.position, settings) ?? null;
+});
+
+connection.onCodeAction((params): CodeAction[] => {
+  const document = documents.get(params.textDocument.uri);
+  const state = analyzed.get(params.textDocument.uri);
+  return document && state && settings.validate ? provideCodeActions(state, document, params.range, params.context.diagnostics) : [];
 });
 
 connection.onDocumentSymbol((params): DocumentSymbol[] => {

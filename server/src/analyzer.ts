@@ -17,6 +17,8 @@ const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
 const TRAEFIK_IMAGE = /\bimage["']?\s*:.*traefik/i;
 const COMMAND_KEY = /\bcommand["']?\s*:/;
 const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
+// A static option, a flag or an environment variable.
+const RULE_SYNTAX_V2_DEFAULT = /defaultRuleSyntax["']?[\s:=-]*["']?v2\b/i;
 const LABEL_KEY_PATTERN = 'traefik\\.(?:[A-Za-z0-9_.\\[\\]-]|\\$\\{[^}\\r\\n]+\\}|\\$[A-Za-z_][A-Za-z0-9_]*)+';
 const LIST_LABEL = new RegExp(`^\\s*-\\s*["']?(${LABEL_KEY_PATTERN})\\s*=\\s*(.*?)["']?\\s*$`, 'i');
 const MAP_LABEL = new RegExp(`^\\s*["']?(${LABEL_KEY_PATTERN})["']?\\s*:\\s*["']?(.*?)["']?\\s*$`, 'i');
@@ -71,6 +73,8 @@ function analyzeYaml(document: TextDocument, fileName: string, kind: DocumentKin
 // other actions become a scalar placeholder so the surrounding YAML keeps its shape.
 const SILENT_GO_ACTION = /^{{-?\s*(?:\/\*|(?:if|else|end|with|range|define|block|break|continue)\b|\$[\w.]*\s*:?=)/;
 const BLOCK_GO_ACTION = /\|\s*nindent\s+\d+\s*-?}}$/;
+// Actions that choose or repeat the text around them.
+const GO_CONTROL = /{{-?\s*(?:if|else|end|with|range|define|block|template|include)\b/;
 const PLACEHOLDER = 1;
 const BLANK = 2;
 
@@ -212,9 +216,17 @@ function walkYamlMap(map: YAMLMap<unknown, unknown>, normalizedPath: string[], d
       valueRange: offsetsToRange(document, valueOffsets[0], valueOffsets[1]),
       line: document.positionAt(keyOffsets[0]).line,
       ...(alias && { inherited: true }),
+      ...templateState(document, valueNode),
     });
     walkYamlNode(valueNode, nextPath, nextDisplay, throughAlias(entryWalk, pair.value));
   }
+}
+
+function templateState(document: TextDocument, node: unknown): Pick<Property, 'templated' | 'partial'> {
+  if (!isScalar(node)) return {};
+  const [start, end] = nodeOffsets(node);
+  const source = document.getText().slice(start, end);
+  return source.includes('{{') ? { templated: true, partial: GO_CONTROL.test(source) } : {};
 }
 
 function walkYamlNode(node: unknown, normalizedPath: string[], displayPath: string[], walk: YamlWalk): void {
@@ -314,6 +326,7 @@ function tomlProperty(document: TextDocument, display: string[], value: unknown,
     keyRange: offsetsToRange(document, key.range[0], key.range[1]),
     valueRange: offsetsToRange(document, valueNode.range[0], valueNode.range[1]),
     line: key.loc.start.line - 1,
+    ...(typeof value === 'string' && value.includes('{{') && { partial: true }),
   };
 }
 
@@ -340,29 +353,69 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
     ));
   }
   const analyzed = finish(document.uri, fileName, document.getText(), 'compose', properties, []);
-  analyzed.commandFlags = collectCommandFlags(document);
+  const rules = properties.filter((property) => property.path.at(-1) === 'rule');
+  const runsTraefikImage = TRAEFIK_IMAGE.test(analyzed.text);
+  if (rules.length === 0 && !(runsTraefikImage && COMMAND_KEY.test(analyzed.text))) return analyzed;
+
+  const masked = maskGoTemplates(analyzed.text);
+  const parsed = parseAllDocuments(masked, { keepSourceTokens: true, uniqueKeys: false });
+  readLabelValues(document, parsed, rules);
+  if (!runsTraefikImage) return analyzed;
+  const services = composeServices(document, parsed);
+  analyzed.commandFlags = services.flatMap(({ node, walk }) => serviceFlags(node, walk, masked));
+  analyzed.imageVersions = [...new Set(services.flatMap(({ node, walk }) => serviceVersions(node, walk) ?? []))];
   return analyzed;
 }
 
-function collectCommandFlags(document: TextDocument): CommandFlag[] {
-  const text = document.getText();
-  if (!TRAEFIK_IMAGE.test(text) || !COMMAND_KEY.test(text)) return [];
-  const masked = maskGoTemplates(text);
-  return parseAllDocuments(masked, { keepSourceTokens: true, uniqueKeys: false }).flatMap((yamlDocument) => {
+/** Replaces the text of each label on its line with the value YAML gives it: unquoted, unescaped and unfolded. */
+function readLabelValues(document: TextDocument, parsed: ReturnType<typeof parseAllDocuments>, labels: readonly Property[]): void {
+  const byLine = new Map(labels.map((label) => [label.line, label]));
+  const pending = new Set(labels);
+  const read = (keyNode: unknown, valueNode: unknown, value: string | undefined): void => {
+    const label = byLine.get(document.positionAt(nodeOffsets(keyNode)[0]).line);
+    if (!label || value === undefined || !pending.delete(label)) return;
+    const [start, end] = nodeOffsets(valueNode);
+    const quote = isScalar(valueNode) && (valueNode.type === Scalar.QUOTE_DOUBLE || valueNode.type === Scalar.QUOTE_SINGLE) ? 1 : 0;
+    const from = keyNode === valueNode ? document.offsetAt(label.valueRange.start) : start + quote;
+    Object.assign(label, { value, valueText: value, valueRange: offsetsToRange(document, from, end - quote), ...templateState(document, valueNode) });
+  };
+  for (const yamlDocument of parsed) {
+    if (yamlDocument.errors.length > 0) continue;
+    visit(yamlDocument, {
+      Pair: (_, pair) => { read(pair.key, pair.value, scalarString(pair.value)); },
+      Seq: (_, sequence) => {
+        for (const item of sequence.items) read(item, item, /=([\s\S]*)$/.exec(scalarString(item) ?? '')?.[1]);
+      },
+    });
+  }
+  for (const label of pending) label.partial = true;
+}
+
+interface ComposeService {
+  node: YAMLMap<unknown, unknown>;
+  walk: YamlWalk;
+}
+
+function composeServices(document: TextDocument, parsed: ReturnType<typeof parseAllDocuments>): ComposeService[] {
+  return parsed.flatMap((yamlDocument) => {
     if (yamlDocument.errors.length > 0 || !isMap(yamlDocument.contents)) return [];
     const root: YamlWalk = { document, properties: [], aliases: new AliasResolver(yamlDocument.contents) };
     const services = yamlField(yamlDocument.contents, 'services', root);
     if (!isMap(services?.node)) return [];
     return yamlEntries(services.node, services.walk).flatMap(({ pair, walk }) => {
-      const service = walk.aliases.resolve(pair.value);
-      return isMap(service) ? serviceFlags(service, throughAlias(walk, pair.value), masked) : [];
+      const node = walk.aliases.resolve(pair.value);
+      return isMap(node) ? { node, walk: throughAlias(walk, pair.value) } : [];
     });
   });
 }
 
+function serviceVersions(service: YAMLMap<unknown, unknown>, walk: YamlWalk): CommandFlag['versions'] | undefined {
+  return traefikImageCatalogs(scalarString(yamlField(service, 'image', walk)?.node) ?? '');
+}
+
 function serviceFlags(service: YAMLMap<unknown, unknown>, walk: YamlWalk, masked: string): CommandFlag[] {
   const command = yamlField(service, 'command', walk);
-  const versions = traefikImageCatalogs(scalarString(yamlField(service, 'image', walk)?.node) ?? '');
+  const versions = serviceVersions(service, walk);
   if (!command || !versions) return [];
   const entrypoint = yamlField(service, 'entrypoint', walk);
   if (entrypoint && !runsTraefik(commandArguments(entrypoint, masked).map((argument) => argument.text))) return [];
@@ -458,7 +511,7 @@ function finish(
     if (pathParts[0] === 'entrypoints' && pathParts[1]) entryPoints.add(pathParts[1].toLowerCase());
     if (pathParts[0] === 'certificatesresolvers' && pathParts[1]) certificateResolvers.add(pathParts[1].toLowerCase());
   }
-  return { uri, fileName, text, kind, properties, commandFlags: [], resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+  return { uri, fileName, text, kind, properties, commandFlags: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
 }
 
 function collectResources(properties: Property[], kind: DocumentKind): TraefikResource[] {
@@ -581,7 +634,7 @@ function fileNameFromUri(uri: string): string {
 }
 
 function empty(uri: string, fileName: string, text: string): AnalyzedDocument {
-  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
+  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
 }
 
 export function positionContains(range: Range, position: Position): boolean {
