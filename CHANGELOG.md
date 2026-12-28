@@ -2,25 +2,35 @@
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-28
+
 ### Added
 
-- Run the language server outside VS Code. The `traefik-language-server` npm package provides a `traefik-language-server --stdio` command with the Traefik and Gateway API catalogs included, and the README has setup for Neovim and Helix. The package uses the version of the extension.
-- Validate the static options given as flags in the `command` of a Compose or Swarm service that runs Traefik, also in files without Traefik labels. Unknown flags such as `--certificatesresolvers.le.acme.tlschalenge` or `--providers.docker.exposedByDefaul`, which stop Traefik from starting, get a warning, and so do flags that the major version of the image does not have, such as `--providers.docker.swarmMode` with `traefik:v3.8`. The image tag selects the catalog, not `traefik.version`. Commands that Traefik does not read as flags are left alone: another `entrypoint`, a shell command, `--configFile`, and version 1, pre-release or custom image tags.
+- Validate the static options passed as flags in the `command` of a Compose or Swarm service that runs Traefik, including files without Traefik labels. Unknown flags such as `--certificatesresolvers.le.acme.tlschalenge`, which stop Traefik from starting, get a warning. So do flags that the major version of the image does not have, such as `--providers.docker.swarmMode` with `traefik:v3.8`. The image tag selects the Traefik version. Services with another `entrypoint`, a shell command or `--configFile`, and version 1, pre-release or custom image tags, are not checked.
+- The language server can run in other editors as `traefik-language-server --stdio`. The README explains how to build and install it from a checkout, with setup for Neovim and Helix. It is not on npm yet.
 
 ### Fixed
 
-- Accept `name` and `namespace` in `providers.kubernetesGateway.gateways` in static configuration instead of reporting them as unknown keys.
-- Language server: accept clients that have no `traefik` settings, that send only `rootUri` as the workspace, or that do not support registering for configuration changes.
-- Stop claiming YAML that belongs to other tools. A file is dynamic configuration only when a Traefik section is a direct child of its root key (`http.routers`, `tcp.services`, `tls.options`, `tls.stores`...). A Home Assistant `configuration.yaml` or a Nuclei template with a top-level `http:` and an unrelated `options:` or `services:` elsewhere no longer gets unknown-key warnings. Quoted root keys (`"http":`) and flow mappings (`http: { routers: ... }`) are now recognized.
-- Resolve YAML aliases and merge keys. A router with `<<: *base` inherits the fields of its anchor instead of reporting `<<` as an unknown key and a missing service or rule. Findings in inherited fields are reported at the alias.
-- Stop reporting a missing rule on UDP routers, which have none in Traefik, and a missing service on parent routers in Traefik 3 multi-layer routing. A router counts as a parent when another HTTP router names it in `parentRefs`, in the same file or in another indexed dynamic file. Leaf and standalone routers without a service are still reported.
-- Gateway API: stop reporting `gateway-hostname-not-covered` when a wildcard hostname matches more than one label. A listener with `*.example.com` accepts a route for `foo.test.example.com`, and two wildcards such as `*.example.com` and `*.test.example.com` intersect, as the Gateway API v1.7.1 spec defines.
-- Gateway API: a listener that terminates TLS with `tls.options` and no `certificateRefs` now gets the warning `gateway-tls-options-only` instead of the error `gateway-tls-certificate-required`. The Gateway API CRD accepts it, but Traefik 3.8 and NGINX Gateway Fabric 2.9 reject the listener at runtime.
+**YAML and static configuration**
+
+- Files from other tools are no longer taken for Traefik dynamic configuration. A Home Assistant `configuration.yaml` or a Nuclei template with a top-level `http:` no longer gets unknown-key warnings.
+- Dynamic configuration with quoted root keys (`"http":`) or flow mappings (`http: { routers: ... }`) is now recognized.
+- YAML aliases and merge keys are resolved. A router with `<<: *base` inherits the fields of its anchor instead of getting an unknown-key warning for `<<` and a missing service or rule.
+- `name` and `namespace` in `providers.kubernetesGateway.gateways` are no longer reported as unknown.
+
+**Routers**
+
+- UDP routers are no longer reported for a missing rule, since Traefik has no UDP rules.
+- Parent routers in Traefik 3 multi-layer routing are no longer reported for a missing service, including when the child router that names them in `parentRefs` is in another file.
+
+**Gateway API**
+
+- `gateway-hostname-not-covered` is no longer reported when a wildcard matches more than one label. A listener with `*.example.com` accepts a route for `foo.test.example.com`.
+- A listener that terminates TLS with `tls.options` and no `certificateRefs` now gets the warning `gateway-tls-options-only` instead of the error `gateway-tls-certificate-required`. The CRD accepts it, but Traefik 3.8 rejects the listener at runtime.
 
 ### Changed
 
-- Document the public quality evidence and stable release policy: changes accumulate on `main`, releases are limited to Mondays and at most one per week, CI, CodeQL, and upstream catalog drift must pass, and only a disclosed CVE or critical crash may bypass the cadence. No pre-release channel is configured.
-- New extension icon, part of the shared GMM icon set.
+- New extension icon.
 
 ## [0.4.9] - 2026-12-21
 
