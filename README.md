@@ -120,16 +120,6 @@ The language server also runs outside VS Code as the `traefik-language-server` c
 npm install -g traefik-language-server
 ```
 
-If npm answers that the package does not exist, it has not been published yet. Install it from a checkout instead:
-
-```sh
-git clone https://github.com/JuanTorchia/gmm-traefik-vscode
-cd gmm-traefik-vscode
-npm ci
-npm run build:npm
-npm install -g "$(npm pack ./npm/out --silent)"
-```
-
 The server accepts the `traefik.*` [settings](#settings) below, except `traefik.certView.codeLens`, `traefik.ratingPrompt.enabled` and `traefik.trace.server`, which only apply to VS Code. Certificate checks and references between files need a workspace root, so open the editor inside the project.
 
 ### Neovim
