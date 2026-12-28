@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Validate router rules with the grammar Traefik uses, in labels, YAML and TOML. `Host('a.com')`, `Host(a.com)`, matchers without an operator, a single `&` and v1 `Host:a.com` now get an error, and ``Host(`a.com`, `b.com`)`` gets a warning in v3. Traefik drops the router in all of these cases. The results match `traefik:v3.8.3` and `traefik:v2.11`.
+- Quick fix that replaces the single quotes of a rule with backticks.
+- Accept v2 rules when the router sets `ruleSyntax: v2`, a file in the workspace sets `core.defaultRuleSyntax: v2`, or the Compose file runs a Traefik 2 image.
+
+### Fixed
+
+- Router rules: accept `HostHeader` in v2, report `PathRegexp` in v2 and capitalizations that Traefik does not accept such as `hostRegexp`, and stop reading text inside a quoted value as a matcher.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

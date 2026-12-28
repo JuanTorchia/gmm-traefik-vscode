@@ -2,10 +2,8 @@ import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/nod
 import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, normalizeCatalogPath } from './catalog';
 import { AnalyzedDocument, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
+import { invalidArguments, parseRule, RuleFinding, RuleSyntax, syntaxOf, unknownMatchers } from './rule';
 
-const HTTP_MATCHERS_V2 = new Set(['host', 'hostregexp', 'headers', 'headersregexp', 'method', 'path', 'pathprefix', 'pathregexp', 'query', 'clientip']);
-const HTTP_MATCHERS_V3 = new Set(['host', 'hostregexp', 'header', 'headerregexp', 'method', 'path', 'pathprefix', 'pathregexp', 'query', 'queryregexp', 'clientip']);
-const TCP_MATCHERS = new Set(['hostsni', 'hostsniregexp', 'clientip', 'alpn']);
 const WEAK_CIPHER = /(?:RC4|3DES|DES-CBC|NULL|EXPORT|MD5)/i;
 
 export function validateDocument(
@@ -136,7 +134,7 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
       diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
     }
     const allowInterpolation = document.kind === 'compose';
-    if (rule) diagnostics.push(...validateRule(rule, resource, settings));
+    if (rule) diagnostics.push(...validateRule(rule, resource.protocol, ruleSyntaxes(document, resource, settings, workspace)));
     if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service', allowInterpolation));
     for (const middleware of propertyValues(first(resource, 'middlewares'))) {
       diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware', allowInterpolation));
@@ -162,11 +160,43 @@ function isParentRouter(resource: TraefikResource, settings: ServerSettings, wor
   return settings.version === '3.8' && resource.protocol === 'http' && workspace.parentRouters.has(resource.name.toLowerCase());
 }
 
-function validateRule(property: Property, resource: TraefikResource, settings: ServerSettings): Diagnostic[] {
-  const diagnostics: Diagnostic[] = [];
+/** Syntaxes the Traefik that reads this router may use, the most likely first. */
+function ruleSyntaxes(document: AnalyzedDocument, resource: TraefikResource, settings: ServerSettings, workspace: WorkspaceDefinitions): RuleSyntax[] {
+  const own = first(resource, 'rulesyntax')?.valueText;
+  if (own === 'v2' || own === 'v3') return [own];
+  const syntaxes = [settings.version, ...document.imageVersions].map(syntaxOf);
+  if (workspace.defaultsToRuleSyntaxV2) syntaxes.push('v2');
+  return [...new Set(syntaxes)];
+}
+
+function validateRule(property: Property, protocol: string, syntaxes: RuleSyntax[]): Diagnostic[] {
   const rule = property.valueText;
-  const syntaxProperty = first(resource, 'rulesyntax');
-  const syntax = (syntaxProperty?.valueText === 'v2' || syntaxProperty?.valueText === 'v3') ? syntaxProperty.valueText : (settings.version === '2.11' ? 'v2' : 'v3');
+  if (!rule.trim()) return [];
+  const parsed = parseRule(rule);
+  const findings = syntaxes.map((syntax): RuleFinding[] => {
+    const unknown = unknownMatchers(parsed.matchers, protocol, syntax);
+    if (isPartialRule(property, parsed.bare)) {
+      return isBalanced(rule) ? unknown : [{ code: 'traefik-rule-syntax', message: 'Unbalanced Traefik rule expression.' }, ...unknown];
+    }
+    if (parsed.error) return [{ code: 'traefik-rule-syntax', message: parsed.error }, ...unknown];
+    const invalid = [...unknown, ...invalidArguments(parsed.calls, protocol, syntax)];
+    if (syntax === 'v3' && /HostRegexp\s*\(\s*[`"]\{[^}]+:[^}]+\}/i.test(rule)) {
+      invalid.push({ code: 'traefik-rule-version', message: 'Named HostRegexp placeholders are v2 syntax; v3 expects a Go regular expression.' });
+    }
+    return invalid;
+  });
+  if (findings.some((list) => list.length === 0)) return [];
+  return findings[0].map(({ code, message }) => issue(property.valueRange, code, message, code === 'traefik-rule-syntax' ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning));
+}
+
+/** Variables and template actions outside a quoted value can stand for any part of the rule. */
+function isPartialRule(property: Property, bare: readonly string[]): boolean {
+  return Boolean(property.partial)
+    || /\$\{[^}]*[`"'][^}]*\}/.test(property.valueText)
+    || bare.some((name) => name.startsWith('$') || (property.templated && name.includes('temp')));
+}
+
+function isBalanced(rule: string): boolean {
   let depth = 0;
   let quote: string | undefined;
   for (const character of rule) {
@@ -176,22 +206,7 @@ function validateRule(property: Property, resource: TraefikResource, settings: S
     else if (!quote && character === ')') depth -= 1;
     if (depth < 0) break;
   }
-  if (depth !== 0 || quote) diagnostics.push(issue(property.valueRange, 'traefik-rule-syntax', 'Unbalanced Traefik rule expression.', DiagnosticSeverity.Error));
-  const matchers = [...rule.matchAll(/\b([A-Za-z][A-Za-z0-9]*)\s*\(/g)].map((match) => match[1]);
-  const allowed = resource.protocol === 'http' ? (syntax === 'v2' ? HTTP_MATCHERS_V2 : HTTP_MATCHERS_V3) : TCP_MATCHERS;
-  for (const matcher of matchers) {
-    if (allowed.has(matcher.toLowerCase())) continue;
-    const renamed = syntax === 'v3' && ['headers', 'headersregexp'].includes(matcher.toLowerCase());
-    diagnostics.push(issue(
-      property.valueRange,
-      renamed ? 'traefik-rule-version' : 'traefik-rule-matcher',
-      renamed ? `Matcher ${matcher} is v2 syntax; use ${matcher.replace(/^Headers/, 'Header')} in v3.` : `Unknown ${resource.protocol.toUpperCase()} matcher “${matcher}” for ${syntax}.`,
-    ));
-  }
-  if (syntax === 'v3' && /HostRegexp\s*\(\s*[`"]\{[^}]+:[^}]+\}/i.test(rule)) {
-    diagnostics.push(issue(property.valueRange, 'traefik-rule-version', 'Named HostRegexp placeholders are v2 syntax; v3 expects a Go regular expression.'));
-  }
-  return diagnostics;
+  return depth === 0 && !quote;
 }
 
 function validateReference(

@@ -84,6 +84,21 @@ suite('traefik extension', () => {
     assert.ok(hovers && hovers.length > 0, 'no hover');
   });
 
+  test('replaces the single quotes of a rule with a quick fix', async () => {
+    const doc = await vscode.workspace.openTextDocument({
+      language: 'yaml',
+      content: "http:\n  routers:\n    app:\n      rule: Host('example.com')\n      service: app@docker\n",
+    });
+    await vscode.window.showTextDocument(doc);
+    const [diagnostic] = await waitFor(() => vscode.languages.getDiagnostics(doc.uri), (items) => items.length > 0);
+    assert.strictEqual(diagnostic?.code, 'traefik-rule-syntax');
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', doc.uri, diagnostic.range, vscode.CodeActionKind.QuickFix.value);
+    const fix = actions.find((action) => action.title === 'Replace single quotes with backticks');
+    assert.ok(fix?.edit && await vscode.workspace.applyEdit(fix.edit), 'no quick fix');
+    assert.match(doc.getText(), /rule: Host\(`example\.com`\)\n/);
+    assert.deepStrictEqual(await waitFor(() => vscode.languages.getDiagnostics(doc.uri), (items) => items.length === 0), []);
+  });
+
   test('validates and completes Gateway API YAML', async () => {
     const broken = await vscode.workspace.openTextDocument({
       language: 'yaml',
@@ -113,6 +128,7 @@ suite('traefik extension', () => {
     'gateway-provider/traefik.yml',
     'gateway-provider/traefik.toml',
     'dynamic/routes.yml',
+    'dynamic/rules.yml',
     'compose/docker-compose.yml',
     'compose/compose.flags.yml',
     'kubernetes/ingressroute.yml',

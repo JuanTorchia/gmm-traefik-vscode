@@ -21,5 +21,7 @@ export function reloadDynamicFile(file: string): AnalyzedDocument | undefined {
 function analyzeDynamicFile(file: string, text: string): AnalyzedDocument | undefined {
   const document = TextDocument.create(pathToFileURL(file).toString(), file.toLowerCase().endsWith('.toml') ? 'toml' : 'yaml', 0, text);
   const analyzed = analyzeDocument(document);
-  return analyzed.kind === 'dynamic' ? analyzed : undefined;
+  if (analyzed.kind === 'dynamic') return analyzed;
+  // Other files only tell which rule syntax their Traefik applies to the routers of the workspace.
+  return analyzed.defaultsToRuleSyntaxV2 ? { ...analyzed, resources: [], entryPoints: new Set(), certificateResolvers: new Set() } : undefined;
 }

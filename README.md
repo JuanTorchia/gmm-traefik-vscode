@@ -69,7 +69,7 @@ The extension deliberately does not register a replacement YAML language. Ordina
 
 - Unknown keys, and keys that only exist in the other Traefik version, including middleware options such as a misspelled `basicAuth.userz` in YAML, TOML, labels and `Middleware` CRDs.
 - Unknown flags in the `command` of a Traefik service in Compose, such as `--certificatesresolvers.le.acme.tlschalenge`, which stop Traefik from starting, and flags that the major version of the image does not have.
-- Router rule syntax checks (unbalanced expressions), including v2/v3 matcher differences such as named `HostRegexp` placeholders.
+- Router rules that Traefik rejects, in labels, YAML and TOML: single quotes or no quotes around a value, matchers without `&&` or `||`, a single `&`, v1 `Host:example.com` and wrong value counts. A quick fix replaces single quotes with backticks. Rules are read as v2 or v3 according to `ruleSyntax`, `core.defaultRuleSyntax`, the Traefik image in the Compose file and `traefik.version`, and v2 forms such as ``Host(`a`, `b`)`` or named `HostRegexp` placeholders get a warning in v3.
 - Undefined service, middleware, entryPoint and certificate-resolver references across the workspace (`api@internal` and other provider references are understood).
 - Routers without a rule or service, and duplicate routers.
 - Conservative security lint: dashboard/API on the insecure entryPoint, dashboard routers without authentication, HTTP entryPoints without an HTTPS redirect.

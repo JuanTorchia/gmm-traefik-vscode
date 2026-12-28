@@ -16,6 +16,10 @@ export interface Property {
   resourceKind?: string;
   /** Reached through a YAML alias or merge key; its ranges point at the alias. */
   inherited?: boolean;
+  /** valueText has placeholders where the source has template actions. */
+  templated?: boolean;
+  /** valueText may differ from the value Traefik reads. */
+  partial?: boolean;
 }
 
 export function propertyValues(property: Property | undefined): string[] {
@@ -53,6 +57,10 @@ export interface AnalyzedDocument {
   kind: DocumentKind;
   properties: Property[];
   commandFlags: CommandFlag[];
+  /** Catalogs of the Traefik services in a Compose file. */
+  imageVersions: ServerSettings['version'][];
+  /** Sets core.defaultRuleSyntax to v2 for every router of its Traefik. */
+  defaultsToRuleSyntaxV2: boolean;
   resources: TraefikResource[];
   entryPoints: Set<string>;
   certificateResolvers: Set<string>;
@@ -67,6 +75,8 @@ export interface WorkspaceDefinitions {
   middlewares: Map<string, Set<string>>;
   /** HTTP routers that other routers name in parentRefs (multi-layer routing). */
   parentRouters: Set<string>;
+  /** Some file in the workspace sets core.defaultRuleSyntax to v2. */
+  defaultsToRuleSyntaxV2: boolean;
 }
 
 export interface ServerSettings {
