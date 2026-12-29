@@ -15,8 +15,9 @@ import {
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, keyCasing, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { positionContains } from './analyzer';
+import { unescapedHashDollars } from './composeHash';
 import { backtickEdits, parseRule } from './rule';
-import { AnalyzedDocument, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none') return [];
@@ -78,9 +79,36 @@ export function provideHover(document: AnalyzedDocument, position: Position, set
 }
 
 export function provideCodeActions(document: AnalyzedDocument, textDocument: TextDocument, range: Range, diagnostics: Diagnostic[]): CodeAction[] {
+  return [
+    ...quoteFixes(document, textDocument, range, diagnostics),
+    ...hashFixes(document, textDocument, range, diagnostics),
+  ];
+}
+
+function overlaps(property: Property, range: Range): boolean {
+  return positionContains(property.valueRange, range.start) || positionContains(range, property.valueRange.start);
+}
+
+function hashFixes(document: AnalyzedDocument, textDocument: TextDocument, range: Range, diagnostics: Diagnostic[]): CodeAction[] {
+  if (document.kind !== 'compose') return [];
+  return document.properties.filter((property) => isBasicAuthUsers(property) && overlaps(property, range)).flatMap((property) => {
+    const dollars = unescapedHashDollars(textDocument.getText(property.valueRange));
+    if (dollars.length === 0) return [];
+    const offset = textDocument.offsetAt(property.valueRange.start);
+    return {
+      title: 'Escape “$” as “$$” in the password hash',
+      kind: CodeActionKind.QuickFix,
+      isPreferred: true,
+      diagnostics: diagnostics.filter((diagnostic) => diagnostic.code === 'traefik-unescaped-hash' && positionContains(property.valueRange, diagnostic.range.start)),
+      edit: { changes: { [document.uri]: dollars.map((dollar) => TextEdit.insert(textDocument.positionAt(offset + dollar), '$')) } },
+    };
+  });
+}
+
+function quoteFixes(document: AnalyzedDocument, textDocument: TextDocument, range: Range, diagnostics: Diagnostic[]): CodeAction[] {
   return document.resources.filter((resource) => resource.type === 'routers').flatMap((resource) => {
     const rule = resource.properties.get('rule')?.[0];
-    if (!rule || !positionContains(rule.valueRange, range.start) && !positionContains(range, rule.valueRange.start)) return [];
+    if (!rule || !overlaps(rule, range)) return [];
     const edits = backtickEdits(rule.valueText, parseRule(rule.valueText).singleQuoted, textDocument.getText(rule.valueRange));
     if (!edits) return [];
     const offset = textDocument.offsetAt(rule.valueRange.start);

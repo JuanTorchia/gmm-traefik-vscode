@@ -587,7 +587,7 @@ describe('Traefik flags in the command of a Compose service', () => {
   const list = (image: string, ...flags: string[]): string => service(image, 'command:', ...flags.map((flag) => `  - ${flag}`));
   const flagged = (text: string, overrides: Partial<ServerSettings> = {}): string[] => {
     const lines = text.split('\n');
-    return validate('docker-compose.yml', text, overrides).map(({ range, code }) =>
+    return validate('docker-compose.yml', text, { securityLint: false, ...overrides }).map(({ range, code }) =>
       `${code} ${lines[range.start.line].slice(range.start.character, range.end.character)}`);
   };
 

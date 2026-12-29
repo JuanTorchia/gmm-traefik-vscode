@@ -29,6 +29,10 @@ export function traefikImageCatalogs(image: string): CatalogVersion[] | undefine
   return /^v?2/.test(tag) ? ['2.11'] : ['3.8'];
 }
 
+export function isTraefikImage(image: string): boolean {
+  return /^(?:.*\/)?traefik(?:[:@]|$)/i.test(image);
+}
+
 /** Whether a Compose `entrypoint` still hands `command` to Traefik as its arguments. */
 export function runsTraefik(entrypoint: readonly string[]): boolean {
   return entrypoint.length === 1 && /^(?:.*\/)?(?:traefik|entrypoint\.sh)$/.test(entrypoint[0]);
@@ -80,6 +84,25 @@ export function flagArguments(args: readonly CommandArgument[]): CommandArgument
   const names = flags.map((flag) => flagName(flag.text).toLowerCase());
   // Traefik ignores every other flag when it prints its help or reads a configuration file.
   return names.some((name) => ['h', 'help', 'configfile'].includes(name)) ? [] : flags;
+}
+
+/** The value of each flag. Traefik reads a flag without a value as "true". */
+export function flagValues(args: readonly CommandArgument[], flags: readonly CommandArgument[]): string[] {
+  return flags.map((flag) => {
+    const separator = flag.text.indexOf('=');
+    const next = args[args.indexOf(flag) + 1];
+    const value = separator >= 0 ? flag.text.slice(separator + 1) : next && !flags.includes(next) ? next.text : 'true';
+    // Go also accepts these spellings of true.
+    return /^[1t]$/i.test(value) ? 'true' : value;
+  });
+}
+
+/** Whether every argument is a flag or its value, so that no option is left unread. */
+export function readsEveryArgument(args: readonly CommandArgument[], flags: readonly CommandArgument[]): boolean {
+  const last = flags.at(-1);
+  if (!last) return false;
+  const rest = args.length - 1 - args.indexOf(last);
+  return rest === 0 || (rest === 1 && !last.text.includes('=') && args.at(-1)?.text !== '--');
 }
 
 export function flagName(argument: string): string {
