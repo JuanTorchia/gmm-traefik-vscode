@@ -22,6 +22,11 @@ export interface Property {
   partial?: boolean;
 }
 
+/** Whether a label holds the user list of a basicAuth middleware. */
+export function isBasicAuthUsers({ path }: Property): boolean {
+  return path.includes('basicauth') && /^users(?:\[\d+\])?$/.test(path.at(-1) ?? '');
+}
+
 export function propertyValues(property: Property | undefined): string[] {
   if (!property) return [];
   if (Array.isArray(property.value)) return property.value.map(String).flatMap((value) => value.split(',')).map((value) => value.trim()).filter(Boolean);
@@ -57,6 +62,8 @@ export interface AnalyzedDocument {
   kind: DocumentKind;
   properties: Property[];
   commandFlags: CommandFlag[];
+  /** Static options of each Traefik service in a Compose file, read from its flags. */
+  serviceOptions: Property[][];
   /** Catalogs of the Traefik services in a Compose file. */
   imageVersions: ServerSettings['version'][];
   /** Sets core.defaultRuleSyntax to v2 for every router of its Traefik. */

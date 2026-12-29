@@ -1,7 +1,8 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, normalizeCatalogPath } from './catalog';
-import { AnalyzedDocument, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
+import { unescapedHashDollars } from './composeHash';
 import { invalidArguments, parseRule, RuleFinding, RuleSyntax, syntaxOf, unknownMatchers } from './rule';
 
 const WEAK_CIPHER = /(?:RC4|3DES|DES-CBC|NULL|EXPORT|MD5)/i;
@@ -24,7 +25,8 @@ export function validateDocument(
     diagnostics.push(...validateServersTransport(document));
   }
   diagnostics.push(...validateResources(document, settings, workspace));
-  if (settings.tlsLint) diagnostics.push(...validateTls(document));
+  if (document.kind === 'compose') diagnostics.push(...validateHashEscaping(document));
+  if (settings.tlsLint) diagnostics.push(...[document.properties, ...document.serviceOptions].flatMap(validateTls));
   if (settings.securityLint) diagnostics.push(...validateSecurity(document));
   if (settings.certificateDiagnostics) diagnostics.push(...certificateDiagnostics(document, workspaceRoots, settings.expiryWarningDays));
   return diagnostics;
@@ -235,9 +237,15 @@ function validateReferenceValue(
   return [issue(property.valueRange, `traefik-undefined-${type}`, `Referenced ${type} “${value}” is not defined in the workspace.`, DiagnosticSeverity.Information)];
 }
 
-function validateTls(document: AnalyzedDocument): Diagnostic[] {
+function validateHashEscaping(document: AnalyzedDocument): Diagnostic[] {
+  return document.properties
+    .filter((property) => isBasicAuthUsers(property) && unescapedHashDollars(property.valueText).length > 0)
+    .map((property) => issue(property.valueRange, 'traefik-unescaped-hash', 'Docker Compose reads “$” in this password hash as a variable, so Traefik rejects the login. Write each “$” as “$$”.'));
+}
+
+function validateTls(properties: readonly Property[]): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  for (const property of document.properties) {
+  for (const property of properties) {
     const key = property.path.at(-1);
     if (key === 'minversion' && /VersionTLS1[01]/i.test(property.valueText)) {
       diagnostics.push(issue(property.valueRange, 'tls-weak-protocol', 'TLS 1.0 and 1.1 are obsolete; require TLS 1.2 or newer.'));
@@ -253,11 +261,36 @@ function validateTls(document: AnalyzedDocument): Diagnostic[] {
 }
 
 function validateSecurity(document: AnalyzedDocument): Diagnostic[] {
+  const labelsRedirect = document.kind === 'compose' && document.properties.some(redirectsToHttps);
+  return [
+    ...validateDashboardRouters(document),
+    ...[document.properties, ...document.serviceOptions].flatMap((options) => validateStaticSecurity(options, labelsRedirect)),
+  ];
+}
+
+/** Whether a label configures a redirect middleware, or uses one that another provider may define. */
+function redirectsToHttps(label: Property): boolean {
+  return label.path.some((part) => part === 'redirectscheme' || part === 'redirectregex')
+    || (label.path.at(-1) === 'middlewares' && /redirect|https/i.test(label.valueText));
+}
+
+function validateStaticSecurity(options: readonly Property[], redirectedElsewhere: boolean): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  const insecure = document.properties.find((property) => property.path.join('.') === 'api.insecure');
+  const insecure = options.find((property) => property.path.join('.') === 'api.insecure');
   if (insecure && truthy(insecure.value)) {
     diagnostics.push(issue(insecure.valueRange, 'sec-dashboard-insecure', 'Traefik API/dashboard is exposed on the insecure internal entryPoint.', DiagnosticSeverity.Error));
   }
+  const httpEntryPoints = options.filter((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:80(?:\/tcp)?$/.test(property.valueText));
+  const hasHttps = options.some((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:443(?:\/tcp)?$/.test(property.valueText));
+  const redirects = redirectedElsewhere || options.some((property) => property.path.includes('redirections') && property.path.at(-1) === 'to' && property.valueText.length > 0);
+  if (hasHttps && !redirects) {
+    for (const entryPoint of httpEntryPoints) diagnostics.push(issue(entryPoint.valueRange, 'sec-http-no-redirect', 'HTTP entryPoint has no configured HTTPS redirect.', DiagnosticSeverity.Information));
+  }
+  return diagnostics;
+}
+
+function validateDashboardRouters(document: AnalyzedDocument): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
   for (const router of document.resources.filter((resource) => resource.type === 'routers' && resource.protocol === 'http')) {
     const service = first(router, 'service');
     if (service?.valueText.toLowerCase() !== 'api@internal') continue;
@@ -265,12 +298,6 @@ function validateSecurity(document: AnalyzedDocument): Diagnostic[] {
     if (!/(?:auth|oidc|jwt|forward)/.test(middlewareValues)) {
       diagnostics.push(issue(router.range, 'sec-dashboard-no-auth', `Dashboard router “${router.name}” has no apparent authentication middleware.`));
     }
-  }
-  const httpEntryPoints = document.properties.filter((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:80(?:\/tcp)?$/.test(property.valueText));
-  const hasHttps = document.properties.some((property) => property.path[0] === 'entrypoints' && property.path.at(-1) === 'address' && /:443(?:\/tcp)?$/.test(property.valueText));
-  const redirects = document.properties.some((property) => property.path.includes('redirections') && property.path.at(-1) === 'to' && property.valueText.length > 0);
-  if (hasHttps && !redirects) {
-    for (const entryPoint of httpEntryPoints) diagnostics.push(issue(entryPoint.valueRange, 'sec-http-no-redirect', 'HTTP entryPoint has no configured HTTPS redirect.', DiagnosticSeverity.Information));
   }
   return diagnostics;
 }

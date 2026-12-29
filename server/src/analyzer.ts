@@ -3,10 +3,10 @@ import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-language
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { Alias, isAlias, isMap, isNode, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, visit, YAMLMap } from 'yaml';
 import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-parser';
-import { splitLabelPath } from './catalog';
+import { hasComposeInterpolation, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { isDynamicYaml } from './dynamicYaml';
-import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, Property, TraefikResource } from './model';
-import { CommandArgument, flagArguments, flagName, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
+import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, isBasicAuthUsers, Property, TraefikResource } from './model';
+import { CommandArgument, flagArguments, flagName, flagValues, isTraefikImage, readsEveryArgument, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
 const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
@@ -15,6 +15,8 @@ const COMPOSE_SERVICE_IMAGE = /^\s+(?:image|build)\s*:/m;
 const COMPOSE_LABELS_SECTION = /^\s*labels\s*:/m;
 const TRAEFIK_LABEL_LINE = /^\s*(?:-\s*)?["']?traefik\./im;
 const TRAEFIK_IMAGE = /\bimage["']?\s*:.*traefik/i;
+// Traefik ignores its flags when it finds one of these files.
+const STATIC_FILE_TARGET = /^\/(?:etc\/traefik\/)?traefik\.(?:ya?ml|toml)$/;
 const COMMAND_KEY = /\bcommand["']?\s*:/;
 const KUBERNETES_API_VERSION = /^\s*apiVersion\s*:/m;
 // A static option, a flag or an environment variable.
@@ -353,16 +355,26 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
     ));
   }
   const analyzed = finish(document.uri, fileName, document.getText(), 'compose', properties, []);
-  const rules = properties.filter((property) => property.path.at(-1) === 'rule');
+  const parsedLabels = properties.filter((property) => property.path.at(-1) === 'rule' || isBasicAuthUsers(property));
   const runsTraefikImage = TRAEFIK_IMAGE.test(analyzed.text);
-  if (rules.length === 0 && !(runsTraefikImage && COMMAND_KEY.test(analyzed.text))) return analyzed;
+  if (parsedLabels.length === 0 && !(runsTraefikImage && COMMAND_KEY.test(analyzed.text))) return analyzed;
 
   const masked = maskGoTemplates(analyzed.text);
   const parsed = parseAllDocuments(masked, { keepSourceTokens: true, uniqueKeys: false });
-  readLabelValues(document, parsed, rules);
+  readLabelValues(document, parsed, parsedLabels);
   if (!runsTraefikImage) return analyzed;
   const services = composeServices(document, parsed);
-  analyzed.commandFlags = services.flatMap(({ node, walk }) => serviceFlags(node, walk, masked));
+  const commands = services.flatMap(({ node, walk }) => serviceCommand(node, walk, masked) ?? []);
+  analyzed.commandFlags = commands.flatMap(({ flags }) => flags);
+  analyzed.serviceOptions = commands.map(({ options }) => options);
+  // A Traefik whose options are not all known may define any name.
+  if (commands.every(({ complete }) => complete)) {
+    const options = analyzed.serviceOptions.flat();
+    analyzed.entryPoints = definedNames(options, 'entrypoints');
+    // Traefik creates this one by itself for the API, ping and metrics.
+    if (analyzed.entryPoints.size > 0) analyzed.entryPoints.add('traefik');
+    analyzed.certificateResolvers = definedNames(options, 'certificatesresolvers');
+  }
   analyzed.imageVersions = [...new Set(services.flatMap(({ node, walk }) => serviceVersions(node, walk) ?? []))];
   return analyzed;
 }
@@ -413,17 +425,55 @@ function serviceVersions(service: YAMLMap<unknown, unknown>, walk: YamlWalk): Co
   return traefikImageCatalogs(scalarString(yamlField(service, 'image', walk)?.node) ?? '');
 }
 
-function serviceFlags(service: YAMLMap<unknown, unknown>, walk: YamlWalk, masked: string): CommandFlag[] {
-  const command = yamlField(service, 'command', walk);
+interface ServiceCommand {
+  flags: CommandFlag[];
+  options: Property[];
+  /** The options are everything this Traefik is configured with. */
+  complete: boolean;
+}
+
+/** What the flags of a service configure, or undefined when it does not run Traefik. */
+function serviceCommand(service: YAMLMap<unknown, unknown>, walk: YamlWalk, masked: string): ServiceCommand | undefined {
   const versions = serviceVersions(service, walk);
-  if (!command || !versions) return [];
+  if (!versions && !isTraefikImage(scalarString(yamlField(service, 'image', walk)?.node) ?? '')) return undefined;
+  const unknown: ServiceCommand = { flags: [], options: [], complete: false };
+  const command = yamlField(service, 'command', walk);
+  if (!command || !versions || mountsStaticFile(service, walk)) return unknown;
   const entrypoint = yamlField(service, 'entrypoint', walk);
-  if (entrypoint && !runsTraefik(commandArguments(entrypoint, masked).map((argument) => argument.text))) return [];
+  if (entrypoint && !runsTraefik(commandArguments(entrypoint, masked).map((argument) => argument.text))) return unknown;
   const text = walk.document.getText();
-  return flagArguments(commandArguments(command, masked))
+  const args = commandArguments(command, masked);
+  const found = flagArguments(args);
+  const values = flagValues(args, found);
+  const flags: CommandFlag[] = [];
+  const options = new Map<string, Property>();
+  for (const [index, { text: argument, start, end }] of found.entries()) {
     // Names rendered by a template are unknown until deployment.
-    .filter(({ start, end }) => text.slice(start, end) === masked.slice(start, end))
-    .map(({ text: argument, start, end }) => ({ name: flagName(argument), range: offsetsToRange(walk.document, start, end), versions }));
+    if (text.slice(start, end) !== masked.slice(start, end)) continue;
+    const name = flagName(argument);
+    const range = offsetsToRange(walk.document, start, end);
+    flags.push({ name, range, versions });
+    const displayPath = splitLabelPath(name);
+    const path = normalizeCatalogPath(displayPath);
+    // The last flag wins when one is repeated.
+    options.set(path.join('.'), { path, displayPath, value: values[index], valueText: values[index], keyRange: range, valueRange: range, line: range.start.line });
+  }
+  const complete = readsEveryArgument(args, found) && flags.length === found.length && !flags.some(({ name }) => hasComposeInterpolation(name));
+  return { flags, options: [...options.values()], complete };
+}
+
+function mountsStaticFile(service: YAMLMap<unknown, unknown>, walk: YamlWalk): boolean {
+  return ['volumes', 'configs'].some((key) => {
+    const mounts = yamlField(service, key, walk);
+    if (!isSeq(mounts?.node)) return false;
+    return mounts.node.items.some((item) => {
+      const mount = mounts.walk.aliases.resolve(item);
+      const target = isMap(mount)
+        ? scalarString(yamlField(mount, 'target', mounts.walk)?.node)
+        : /:(\/[^:]*)(?::[^:/]*)?$/.exec(scalarString(mount) ?? '')?.[1];
+      return STATIC_FILE_TARGET.test(target ?? '');
+    });
+  });
 }
 
 /** Arguments of a `command` or `entrypoint`; the range of a flag covers its name when it is written literally. */
@@ -504,14 +554,14 @@ function finish(
   syntaxDiagnostics: Diagnostic[],
 ): AnalyzedDocument {
   const resources = collectResources(properties, kind);
-  const entryPoints = new Set<string>();
-  const certificateResolvers = new Set<string>();
-  for (const property of properties) {
-    const pathParts = stripLabelPrefix(property.path);
-    if (pathParts[0] === 'entrypoints' && pathParts[1]) entryPoints.add(pathParts[1].toLowerCase());
-    if (pathParts[0] === 'certificatesresolvers' && pathParts[1]) certificateResolvers.add(pathParts[1].toLowerCase());
-  }
-  return { uri, fileName, text, kind, properties, commandFlags: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+  const entryPoints = definedNames(properties, 'entrypoints');
+  const certificateResolvers = definedNames(properties, 'certificatesresolvers');
+  return { uri, fileName, text, kind, properties, commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+}
+
+function definedNames(properties: readonly Property[], section: string): Set<string> {
+  const paths = properties.map((property) => stripLabelPrefix(property.path));
+  return new Set(paths.filter((path) => path[0] === section && path[1]).map((path) => path[1].toLowerCase()));
 }
 
 function collectResources(properties: Property[], kind: DocumentKind): TraefikResource[] {
@@ -634,7 +684,7 @@ function fileNameFromUri(uri: string): string {
 }
 
 function empty(uri: string, fileName: string, text: string): AnalyzedDocument {
-  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
+  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
 }
 
 export function positionContains(range: Range, position: Position): boolean {

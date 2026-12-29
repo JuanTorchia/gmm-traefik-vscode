@@ -79,10 +79,34 @@ describe('upstream Traefik corpus', () => {
     for (const file of files) {
       const state = analyzeDocument(TextDocument.create(`file:///corpus/${encodeURIComponent(virtualName(file))}`, 'yaml', 1, fs.readFileSync(file, 'utf8')));
       flags += state.commandFlags.length;
-      findings.push(...validateDocument({ ...state, properties: [], resources: [] }, DEFAULT_SETTINGS, collectWorkspaceDefinitions([]), ['/corpus']).map(({ message }) => `${virtualName(file)}: ${message}`));
+      findings.push(...validateDocument({ ...state, properties: [], resources: [] }, { ...DEFAULT_SETTINGS, securityLint: false }, collectWorkspaceDefinitions([]), ['/corpus']).map(({ message }) => `${virtualName(file)}: ${message}`));
     }
     assert.ok(flags > 20, `Only ${flags} command flags in the corpus`);
     assert.deepEqual(findings, []);
+  });
+
+  it('raises only the expected lint, reference and hash warnings for upstream Compose files', () => {
+    const codes = /^(?:tls-|sec-|traefik-undefined-(?:entrypoint|certresolver)|traefik-unescaped-hash)/;
+    const findings = files.flatMap((file) => {
+      const state = analyzeDocument(TextDocument.create(`file:///corpus/${encodeURIComponent(virtualName(file))}`, 'yaml', 1, fs.readFileSync(file, 'utf8')));
+      if (state.kind !== 'compose') return [];
+      return validateDocument(state, DEFAULT_SETTINGS, collectWorkspaceDefinitions([state]), ['/corpus'])
+        .filter(({ code }) => codes.test(String(code)))
+        .map(({ code, range }) => `${path.relative(corpusRoot, file).split(path.sep).join('/')}:${range.start.line + 1} ${code}`);
+    });
+    const guides = 'docs/content/user-guides/docker-compose';
+    // The guides expose the API on purpose. Traefik's test runner reads access_log.yml without Compose, which would break its hash.
+    assert.deepEqual(findings.sort(), [
+      `${guides}/acme-dns/docker-compose.yml:11 sec-http-no-redirect`,
+      `${guides}/acme-dns/docker-compose.yml:8 sec-dashboard-insecure`,
+      `${guides}/acme-dns/docker-compose_secrets.yml:18 sec-dashboard-insecure`,
+      `${guides}/acme-dns/docker-compose_secrets.yml:21 sec-http-no-redirect`,
+      `${guides}/acme-http/docker-compose.yml:11 sec-http-no-redirect`,
+      `${guides}/acme-http/docker-compose.yml:8 sec-dashboard-insecure`,
+      `${guides}/acme-tls/docker-compose.yml:8 sec-dashboard-insecure`,
+      `${guides}/basic-example/docker-compose.yml:8 sec-dashboard-insecure`,
+      'integration/resources/compose/access_log.yml:42 traefik-unescaped-hash',
+    ]);
   });
 
   it('raises missing rule or service warnings only for HTTP routers without a rule', () => {

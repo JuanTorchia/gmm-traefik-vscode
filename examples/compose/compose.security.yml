@@ -1,0 +1,25 @@
+# The flags of a Traefik service feed the security lint and the references of the routers.
+# The router names an entryPoint and a certificate resolver that no flag defines, so Traefik does not serve it as intended.
+# Compose reads "$" in the password hash as a variable: a quick fix writes "$$".
+# EXPECT: sec-dashboard-insecure tls-insecure-skip-verify
+# EXPECT: traefik-undefined-entrypoint traefik-undefined-certresolver traefik-unescaped-hash
+services:
+  traefik:
+    image: traefik:v3.8
+    command:
+      - --api.insecure=true
+      - --providers.docker=true
+      - --entryPoints.websecure.address=:443
+      - --serversTransport.insecureSkipVerify=true
+      - --certificatesResolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesResolvers.le.acme.tlsChallenge=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+  app:
+    image: traefik/whoami
+    labels:
+      - "traefik.http.routers.app.rule=Host(`app.example.com`)"
+      - "traefik.http.routers.app.entrypoints=websecur"
+      - "traefik.http.routers.app.tls.certresolver=lets"
+      - "traefik.http.routers.app.middlewares=login"
+      - "traefik.http.middlewares.login.basicauth.users=demo:$apr1$H6uskkkW$IgXLP6ewTrSuBkTrqE8wj/"

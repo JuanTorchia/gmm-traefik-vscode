@@ -7,9 +7,13 @@
 - Validate router rules with the grammar Traefik uses, in labels, YAML and TOML. `Host('a.com')`, `Host(a.com)`, matchers without an operator, a single `&` and v1 `Host:a.com` now get an error, and ``Host(`a.com`, `b.com`)`` gets a warning in v3. Traefik drops the router in all of these cases. The results match `traefik:v3.8.3` and `traefik:v2.11`.
 - Quick fix that replaces the single quotes of a rule with backticks.
 - Accept v2 rules when the router sets `ruleSyntax: v2`, a file in the workspace sets `core.defaultRuleSyntax: v2`, or the Compose file runs a Traefik 2 image.
+- Apply the security and TLS lint to the flags in the `command` of a Compose service that runs Traefik: `--api.insecure=true`, `insecureSkipVerify` and an HTTP entryPoint without an HTTPS redirect now get the same diagnostics as in `traefik.yml`.
+- Check the `entrypoints` and `tls.certresolver` of routers against the names those flags define. Nothing is reported when part of the configuration is unknown, such as a variable in a flag name or another Traefik service with a configuration file.
+- Warn about a `basicAuth` password hash in Compose labels whose `$` is not doubled, with a quick fix. Compose replaces parts of the hash with empty variables and Traefik answers 401. Variables such as `${USERS}` and `$HASH` are accepted.
 
 ### Fixed
 
+- Flags in a Compose `command` are no longer reported when the service mounts a static configuration file such as `/etc/traefik/traefik.yml`, because Traefik then ignores them.
 - Router rules: accept `HostHeader` in v2, report `PathRegexp` in v2 and capitalizations that Traefik does not accept such as `hostRegexp`, and stop reading text inside a quoted value as a matcher.
 
 ## [0.5.0] - 2026-12-28
