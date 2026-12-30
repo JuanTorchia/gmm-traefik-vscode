@@ -212,9 +212,9 @@
   "overrides": {
     "@vscode/vsce": {
       "glob": "15.0.0",
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.31"
     },
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.31",
     "glob": "$glob"
   }
 }
