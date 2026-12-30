@@ -129,6 +129,7 @@ suite('traefik extension', () => {
     'gateway-provider/traefik.toml',
     'dynamic/routes.yml',
     'dynamic/rules.yml',
+    'kubernetes/ingressroute-errors.yml',
     'compose/docker-compose.yml',
     'compose/compose.flags.yml',
     'compose/compose.security.yml',

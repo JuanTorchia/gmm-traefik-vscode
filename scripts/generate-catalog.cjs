@@ -8,6 +8,11 @@ const CRD_SCHEMAS = {
   middleware: 'docs/content/reference/dynamic-configuration/traefik.io_middlewares.yaml',
   middlewaretcp: 'docs/content/reference/dynamic-configuration/traefik.io_middlewaretcps.yaml',
 };
+const ROUTE_CRD_SCHEMAS = {
+  ingressroute: 'docs/content/reference/dynamic-configuration/traefik.io_ingressroutes.yaml',
+  ingressroutetcp: 'docs/content/reference/dynamic-configuration/traefik.io_ingressroutetcps.yaml',
+  ingressrouteudp: 'docs/content/reference/dynamic-configuration/traefik.io_ingressrouteudps.yaml',
+};
 const CRD_SOURCE = 'https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/';
 const versions = {
   '2.11': {
@@ -51,6 +56,7 @@ async function main() {
   const casing = new Map();
   for (const [version, source] of Object.entries(versions)) {
     const schemas = await fetchCrdSchemas(source.tag, source.crdSchemas);
+    const routeSchemas = await fetchCrdSchemas(source.tag, ROUTE_CRD_SCHEMAS);
     const middlewares = source.middlewareNav ? await fetchMiddlewarePages(source.tag, source.middlewareNav) : [];
     // Tables go first so their descriptions win over the reference file's generic ones.
     const staticEntries = dedupe([
@@ -84,7 +90,7 @@ async function main() {
         ...labels.filter((entry) => entry.path.startsWith('traefik.')),
         ...middlewareEntries.map((entry) => ({ ...entry, path: `traefik.${entry.path}` })),
       ])),
-      crd: addParents(Object.entries(schemas).flatMap(([kind, schema]) => crdEntries(kind, schema, casing))),
+      crd: addParents(Object.entries({ ...schemas, ...routeSchemas }).flatMap(([kind, schema]) => crdEntries(kind, schema, casing))),
     };
   }
   result.casing = Object.fromEntries([...casing].sort(([a], [b]) => a.localeCompare(b)));

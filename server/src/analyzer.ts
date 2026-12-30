@@ -9,6 +9,7 @@ import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, isBa
 import { CommandArgument, flagArguments, flagName, flagValues, isTraefikImage, readsEveryArgument, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
+const TRAEFIK_API_GROUP = /^traefik\.(?:io|containo\.us)\//;
 const COMPOSE_FILE = /^(?:(?:docker-)?compose[^/]*|(?:docker-)?stack(?:[._-][^/]*)?|[^/]+\.(?:docker-)?stack)\.ya?ml$/;
 const COMPOSE_CONTENT = /^services\s*:/m;
 const COMPOSE_SERVICE_IMAGE = /^\s+(?:image|build)\s*:/m;
@@ -537,7 +538,9 @@ function tagResourceKinds(document: TextDocument, properties: Property[]): void 
   const ranges = parseAllDocuments(maskGoTemplates(document.getText())).map((yamlDocument) => ({
     start: yamlDocument.range[0],
     end: yamlDocument.range[2],
-    kind: isMap(yamlDocument.contents) ? scalarString(yamlDocument.contents.get('kind', true)) : undefined,
+    kind: isMap(yamlDocument.contents) && TRAEFIK_API_GROUP.test(scalarString(yamlDocument.contents.get('apiVersion', true)) ?? '')
+      ? scalarString(yamlDocument.contents.get('kind', true))
+      : undefined,
   }));
   for (const property of properties) {
     const offset = document.offsetAt(property.keyRange.start);

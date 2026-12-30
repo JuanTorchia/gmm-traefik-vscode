@@ -44,7 +44,8 @@ Only a fix for a disclosed CVE or a critical crash that prevents normal use may 
 | Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment, including middleware options. |
 | Traefik flags in a Compose `command` | [`examples/compose/compose.flags.yml`](examples/compose/compose.flags.yml) | Flags a misspelled certificate resolver option in a file without labels. |
 | Security and references in a Compose `command` | [`examples/compose/compose.security.yml`](examples/compose/compose.security.yml) | Flags an open API, undefined entryPoint and resolver names, and a password hash whose `$` Compose would replace. |
-| Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Completes and validates `Middleware` fields in multi-document manifests. |
+| Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Completes `Middleware` fields and validates them and those of `IngressRoute` in multi-document manifests. |
+| Rejected `IngressRoute` fields and rules | [`examples/kubernetes/ingressroute-errors.yml`](examples/kubernetes/ingressroute-errors.yml) | Flags fields that Kubernetes rejects and rules that Traefik disables. |
 | Kubernetes Gateway API | [`examples/gateway-api/gateway.yml`](examples/gateway-api/gateway.yml) | Provides schema completion and flags the missing TLS certificate reference. |
 | Certificate checks and CertView | [`examples/certificates/routes.yml`](examples/certificates/routes.yml) | Shows certificate metadata, expiry/key diagnostics and the CertView CodeLens. |
 
@@ -56,7 +57,7 @@ See the [examples guide](examples/README.md) for adaptation notes. CI opens ever
 - Dynamic file-provider YAML and TOML: HTTP, TCP and UDP routers, services, middlewares and TLS.
 - Case-insensitive `traefik.*` Docker, Compose and Swarm labels inside Compose YAML.
 - Static options given as flags (`--providers.docker=true`) in the `command` of a Compose or Swarm service that runs the `traefik` image, with or without labels. The image tag selects the 2.11 or 3.8 catalog; version 1, pre-release and custom tags are skipped.
-- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs, including Helm templates: outline, plus completion, hover and validation of `Middleware`/`MiddlewareTCP` fields from the official CRD schemas.
+- Traefik Kubernetes `IngressRoute`, `Middleware`, TCP and UDP CRDs, including Helm templates: outline, plus hover and validation of their fields from the official CRD schemas, and completion of `Middleware`/`MiddlewareTCP` fields.
 - Kubernetes Gateway API v1/v1beta1 `GatewayClass`, `Gateway`, `HTTPRoute`, `GRPCRoute`, `TLSRoute`, `ReferenceGrant` and `BackendTLSPolicy` resources.
 - Version-aware reference catalogs for Traefik 2.11 and 3.8, generated from pinned official documentation, including every HTTP and TCP middleware page of the v3 reference. A weekly CI job fails when upstream documents an option the catalog lacks.
 
@@ -68,10 +69,10 @@ The extension deliberately does not register a replacement YAML language. Ordina
 
 ![Diagnostics](docs/images/diagnostics.png)
 
-- Unknown keys, and keys that only exist in the other Traefik version, including middleware options such as a misspelled `basicAuth.userz` in YAML, TOML, labels and `Middleware` CRDs.
+- Unknown keys, and keys that only exist in the other Traefik version, including middleware options such as a misspelled `basicAuth.userz` in YAML, TOML, labels and CRDs. In `IngressRoute`, `IngressRouteTCP` and `IngressRouteUDP` the capital letters count too, because Kubernetes rejects `entrypoints` and `tls.certresolver`.
 - Unknown flags in the `command` of a Traefik service in Compose, such as `--certificatesresolvers.le.acme.tlschalenge`, which stop Traefik from starting, and flags that the major version of the image does not have. The options in those flags also feed the security and TLS lint, and define the entryPoints and certificate resolvers that routers can use. Flags are skipped when a `traefik.yml` or `traefik.toml` is mounted where Traefik loads it, because Traefik then ignores them.
 - `basicAuth` password hashes in Compose labels with a `$` that Compose would read as a variable, which makes Traefik reject the login. A quick fix writes `$$`. Variables such as `${USERS}` are accepted.
-- Router rules that Traefik rejects, in labels, YAML and TOML: single quotes or no quotes around a value, matchers without `&&` or `||`, a single `&`, v1 `Host:example.com` and wrong value counts. A quick fix replaces single quotes with backticks. Rules are read as v2 or v3 according to `ruleSyntax`, `core.defaultRuleSyntax`, the Traefik image in the Compose file and `traefik.version`, and v2 forms such as ``Host(`a`, `b`)`` or named `HostRegexp` placeholders get a warning in v3.
+- Router rules that Traefik rejects, in labels, YAML, TOML and the `match` of `IngressRoute` and `IngressRouteTCP`: single quotes or no quotes around a value, matchers without `&&` or `||`, a single `&`, v1 `Host:example.com` and wrong value counts. A quick fix replaces single quotes with backticks. Rules are read as v2 or v3 according to `ruleSyntax` (`syntax` in a CRD), `core.defaultRuleSyntax`, the Traefik image in the Compose file and `traefik.version`, and v2 forms such as ``Host(`a`, `b`)`` or named `HostRegexp` placeholders get a warning in v3.
 - Undefined service, middleware, entryPoint and certificate-resolver references across the workspace (`api@internal` and other provider references are understood).
 - Routers without a rule or service, and duplicate routers.
 - Conservative security lint: dashboard/API on the insecure entryPoint, dashboard routers without authentication, HTTP entryPoints without an HTTPS redirect.

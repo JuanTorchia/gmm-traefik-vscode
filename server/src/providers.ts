@@ -17,7 +17,7 @@ import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeIn
 import { positionContains } from './analyzer';
 import { unescapedHashDollars } from './composeHash';
 import { backtickEdits, parseRule } from './rule';
-import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none') return [];
@@ -106,9 +106,8 @@ function hashFixes(document: AnalyzedDocument, textDocument: TextDocument, range
 }
 
 function quoteFixes(document: AnalyzedDocument, textDocument: TextDocument, range: Range, diagnostics: Diagnostic[]): CodeAction[] {
-  return document.resources.filter((resource) => resource.type === 'routers').flatMap((resource) => {
-    const rule = resource.properties.get('rule')?.[0];
-    if (!rule || !overlaps(rule, range)) return [];
+  return routerRules(document).flatMap(({ property: rule }) => {
+    if (!overlaps(rule, range)) return [];
     const edits = backtickEdits(rule.valueText, parseRule(rule.valueText).singleQuoted, textDocument.getText(rule.valueRange));
     if (!edits) return [];
     const offset = textDocument.offsetAt(rule.valueRange.start);
