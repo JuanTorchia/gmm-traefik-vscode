@@ -4835,6 +4835,466 @@
       ],
       "crd": [
         {
+          "path": "ingressroute",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec",
+          "description": "IngressRouteSpec defines the desired state of IngressRoute.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v2.11/routing/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.kind",
+          "description": "Kind defines the kind of the route. Rule is the only supported kind.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.match",
+          "description": "Match defines the router's rule.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares",
+          "description": "Middlewares defines the list of references to Middleware resources.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_.name",
+          "description": "Name defines the name of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.priority",
+          "description": "Priority defines the router's priority.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services",
+          "description": "Services defines the list of Service. It can contain any combination of TraefikService and/or reference to a Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.kind",
+          "description": "Kind defines the kind of the Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service or TraefikService. The differentiation between the two is specified in the Kind field.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service or TraefikService.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.passhostheader",
+          "description": "PassHostHeader defines whether the client Host header is forwarded to the upstream Kubernetes Service. By default, passHostHeader is true.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.responseforwarding",
+          "description": "ResponseForwarding defines how Traefik forwards the response from the upstream Kubernetes Service to the client.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.responseforwarding.flushinterval",
+          "description": "FlushInterval defines the interval, in milliseconds, in between flushes to the client while copying the response body. A negative value means to flush immediately after each write to the client. This configuration is ignored when ReverseProxy recognizes a response as a streaming response; for such responses, writes are flushed to the client immediately. Default: 100ms",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.scheme",
+          "description": "Scheme defines the scheme to use for the request to the upstream Kubernetes Service. It defaults to https when Kubernetes Service port is 443, http otherwise.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.serverstransport",
+          "description": "ServersTransport defines the name of ServersTransport resource to use. It allows to configure the transport between Traefik and your servers. Can only be used on a Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky",
+          "description": "Sticky defines the sticky sessions configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie",
+          "description": "Cookie defines the sticky cookie configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.httponly",
+          "description": "HTTPOnly defines whether the cookie can be accessed by client-side APIs, such as JavaScript.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.name",
+          "description": "Name defines the Cookie name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.samesite",
+          "description": "SameSite defines the same site policy.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.secure",
+          "description": "Secure defines whether the cookie can only be transmitted over an encrypted connection (i.e. HTTPS).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.strategy",
+          "description": "Strategy defines the load balancing strategy between the servers. RoundRobin is the only supported value at the moment.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight and should only be specified when Name references a TraefikService object (and to be precise, one that embeds a Weighted Round Robin).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls",
+          "description": "TLS defines the TLS configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.certresolver",
+          "description": "CertResolver defines the name of the certificate resolver to use. Cert resolvers have to be configured in the static configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains",
+          "description": "Domains defines the list of domains that will be used to issue certificates.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_.main",
+          "description": "Main defines the main domain name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_.sans",
+          "description": "SANs defines the subject alternative domain names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options",
+          "description": "Options defines the reference to a TLSOption, that specifies the parameters of the TLS connection. If not defined, the `default` TLSOption is used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options.name",
+          "description": "Name defines the name of the referenced TLSOption.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options.namespace",
+          "description": "Namespace defines the namespace of the referenced TLSOption.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.secretname",
+          "description": "SecretName is the name of the referenced Kubernetes Secret to specify the certificate details.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store",
+          "description": "Store defines the reference to the TLSStore, that will be used to store certificates. Please note that only `default` TLSStore can be used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store.name",
+          "description": "Name defines the name of the referenced TLSStore.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store.namespace",
+          "description": "Namespace defines the namespace of the referenced TLSStore.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec",
+          "description": "IngressRouteTCPSpec defines the desired state of IngressRouteTCP.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v2.11/routing/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.match",
+          "description": "Match defines the router's rule.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares",
+          "description": "Middlewares defines the list of references to MiddlewareTCP resources.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.priority",
+          "description": "Priority defines the router's priority.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services",
+          "description": "Services defines the list of TCP services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.proxyprotocol",
+          "description": "ProxyProtocol defines the PROXY protocol configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.proxyprotocol.version",
+          "description": "Version defines the PROXY Protocol version to use.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.terminationdelay",
+          "description": "TerminationDelay defines the deadline that the proxy sets, after one of its connected peers indicates it has closed the writing capability of its connection, to close the reading capability as well, hence fully terminating the connection. It is a duration in milliseconds, defaulting to 100. A negative value means an infinite deadline (i.e. the reading capability is never closed).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight used when balancing requests between multiple Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls",
+          "description": "TLS defines the TLS configuration on a layer 4 / TCP Route.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.certresolver",
+          "description": "CertResolver defines the name of the certificate resolver to use. Cert resolvers have to be configured in the static configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains",
+          "description": "Domains defines the list of domains that will be used to issue certificates.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_.main",
+          "description": "Main defines the main domain name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_.sans",
+          "description": "SANs defines the subject alternative domain names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options",
+          "description": "Options defines the reference to a TLSOption, that specifies the parameters of the TLS connection. If not defined, the `default` TLSOption is used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.passthrough",
+          "description": "Passthrough defines whether a TLS router will terminate the TLS connection.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.secretname",
+          "description": "SecretName is the name of the referenced Kubernetes Secret to specify the certificate details.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store",
+          "description": "Store defines the reference to the TLSStore, that will be used to store certificates. Please note that only `default` TLSStore can be used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec",
+          "description": "IngressRouteUDPSpec defines the desired state of a IngressRouteUDP.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v2.11/routing/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services",
+          "description": "Services defines the list of UDP services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight used when balancing requests between multiple Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
           "path": "middleware",
           "description": "Traefik configuration section.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
@@ -13440,6 +13900,696 @@
       ],
       "crd": [
         {
+          "path": "ingressroute",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec",
+          "description": "IngressRouteSpec defines the desired state of IngressRoute.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v3.8/reference/install-configuration/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.ingressclassname",
+          "description": "IngressClassName defines the name of the IngressClass cluster resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.parentrefs",
+          "description": "ParentRefs defines references to parent IngressRoute resources for multi-layer routing. When set, this IngressRoute's routers will be children of the referenced parent IngressRoute's routers.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.parentrefs._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.parentrefs._index_.name",
+          "description": "Name defines the name of the referenced IngressRoute resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.parentrefs._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced IngressRoute resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.kind",
+          "description": "Kind defines the kind of the route. Rule is the only supported kind. If not defined, defaults to Rule.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.match",
+          "description": "Match defines the router's rule.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares",
+          "description": "Middlewares defines the list of references to Middleware resources.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_.name",
+          "description": "Name defines the name of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.middlewares._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.observability",
+          "description": "Observability defines the observability configuration for a router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.observability.accesslogs",
+          "description": "AccessLogs enables access logs for this router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.observability.metrics",
+          "description": "Metrics enables metrics for this router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.observability.traceverbosity",
+          "description": "TraceVerbosity defines the verbosity level of the tracing for this router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.observability.tracing",
+          "description": "Tracing enables tracing for this router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.priority",
+          "description": "Priority defines the router's priority.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.respondingtimeouts",
+          "description": "RespondingTimeouts defines the timeouts for responding to client requests.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.respondingtimeouts.readtimeout",
+          "description": "ReadTimeout defines the maximum duration for reading the request body, from when the router receives the request. If zero, no timeout applies, and the entrypoint read timeout is lifted for the router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.respondingtimeouts.writetimeout",
+          "description": "WriteTimeout defines the maximum duration before timing out writes of the response, including the wait for the backend, from when the router receives the request. If zero, no timeout applies, and the entrypoint write timeout is lifted for the router.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services",
+          "description": "Services defines the list of Service. It can contain any combination of TraefikService and/or reference to a Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck",
+          "description": "Healthcheck defines health checks for ExternalName services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.followredirects",
+          "description": "FollowRedirects defines whether redirects should be followed during the health check calls. Default: true",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.headers",
+          "description": "Headers defines custom headers to be sent to the health check endpoint.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.headers._name_",
+          "description": "Headers defines custom headers to be sent to the health check endpoint.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.hostname",
+          "description": "Hostname defines the value of hostname in the Host header of the health check request.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.interval",
+          "description": "Interval defines the frequency of the health check calls for healthy targets. Default: 30s",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.method",
+          "description": "Method defines the healthcheck method.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.mode",
+          "description": "Mode defines the health check mode. If defined to grpc, will use the gRPC health check protocol to probe the server. Default: http",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.path",
+          "description": "Path defines the server URL path for the health check endpoint.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.port",
+          "description": "Port defines the server URL port for the health check endpoint.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.scheme",
+          "description": "Scheme replaces the server URL scheme for the health check endpoint.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.status",
+          "description": "Status defines the expected HTTP status code of the response to the health check request.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.timeout",
+          "description": "Timeout defines the maximum duration Traefik will wait for a health check request before considering the server unhealthy. Default: 5s",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.healthcheck.unhealthyinterval",
+          "description": "UnhealthyInterval defines the frequency of the health check calls for unhealthy targets. When UnhealthyInterval is not defined, it defaults to the Interval value. Default: 30s",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.kind",
+          "description": "Kind defines the kind of the Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.middlewares",
+          "description": "Middlewares defines the list of references to Middleware resources to apply to the service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.middlewares._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.middlewares._index_.name",
+          "description": "Name defines the name of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.middlewares._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Middleware resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service or TraefikService. The differentiation between the two is specified in the Kind field.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service or TraefikService.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.nodeportlb",
+          "description": "NodePortLB controls, when creating the load-balancer, whether the LB's children are directly the nodes internal IPs using the nodePort when the service type is NodePort. It allows services to be reachable when Traefik runs externally from the Kubernetes cluster but within the same network of the nodes. By default, NodePortLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.passhostheader",
+          "description": "PassHostHeader defines whether the client Host header is forwarded to the upstream Kubernetes Service. By default, passHostHeader is true.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.passivehealthcheck",
+          "description": "PassiveHealthCheck defines passive health checks for ExternalName services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.passivehealthcheck.failurewindow",
+          "description": "FailureWindow defines the time window during which the failed attempts must occur for the server to be marked as unhealthy. It also defines for how long the server will be considered unhealthy.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.passivehealthcheck.maxfailedattempts",
+          "description": "MaxFailedAttempts is the number of consecutive failed attempts allowed within the failure window before marking the server as unhealthy.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.responseforwarding",
+          "description": "ResponseForwarding defines how Traefik forwards the response from the upstream Kubernetes Service to the client.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.responseforwarding.flushinterval",
+          "description": "FlushInterval defines the interval, in milliseconds, in between flushes to the client while copying the response body. A negative value means to flush immediately after each write to the client. This configuration is ignored when ReverseProxy recognizes a response as a streaming response; for such responses, writes are flushed to the client immediately. Default: 100ms",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.scheme",
+          "description": "Scheme defines the scheme to use for the request to the upstream Kubernetes Service. It defaults to https when Kubernetes Service port is 443, http otherwise.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.serverstransport",
+          "description": "ServersTransport defines the name of ServersTransport resource to use. It allows to configure the transport between Traefik and your servers. Can only be used on a Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky",
+          "description": "Sticky defines the sticky sessions configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie",
+          "description": "Cookie defines the sticky cookie configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.domain",
+          "description": "Domain defines the host to which the cookie will be sent.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.httponly",
+          "description": "HTTPOnly defines whether the cookie can be accessed by client-side APIs, such as JavaScript.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.maxage",
+          "description": "MaxAge defines the number of seconds until the cookie expires. When set to a negative number, the cookie expires immediately. When set to zero, the cookie never expires.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.name",
+          "description": "Name defines the Cookie name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.path",
+          "description": "Path defines the path that must exist in the requested URL for the browser to send the Cookie header. When not provided the cookie will be sent on every request to the domain.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.samesite",
+          "description": "SameSite defines the same site policy.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.sticky.cookie.secure",
+          "description": "Secure defines whether the cookie can only be transmitted over an encrypted connection (i.e. HTTPS).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.strategy",
+          "description": "Strategy defines the load balancing strategy between the servers. Supported values are: wrr (Weighed round-robin), p2c (Power of two choices), hrw (Highest Random Weight), and leasttime (Least-Time). RoundRobin value is deprecated and supported for backward compatibility.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight and should only be specified when Name references a TraefikService object (and to be precise, one that embeds a Weighted Round Robin).",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.routes._index_.syntax",
+          "description": "Syntax defines the router's rule syntax. More info: https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/http/routing/rules-and-priority/#rulesyntax Deprecated: Please do not use this field and rewrite the router rules to use the v3 syntax.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls",
+          "description": "TLS defines the TLS configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.certresolver",
+          "description": "CertResolver defines the name of the certificate resolver to use. Cert resolvers have to be configured in the static configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains",
+          "description": "Domains defines the list of domains that will be used to issue certificates.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_.main",
+          "description": "Main defines the main domain name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.domains._index_.sans",
+          "description": "SANs defines the subject alternative domain names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options",
+          "description": "Options defines the reference to a TLSOption, that specifies the parameters of the TLS connection. If not defined, the `default` TLSOption is used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options.name",
+          "description": "Name defines the name of the referenced TLSOption.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.options.namespace",
+          "description": "Namespace defines the namespace of the referenced TLSOption.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.secretname",
+          "description": "SecretName is the name of the referenced Kubernetes Secret to specify the certificate details.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store",
+          "description": "Store defines the reference to the TLSStore, that will be used to store certificates. Please note that only `default` TLSStore can be used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store.name",
+          "description": "Name defines the name of the referenced TLSStore.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroute.spec.tls.store.namespace",
+          "description": "Namespace defines the namespace of the referenced TLSStore.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec",
+          "description": "IngressRouteTCPSpec defines the desired state of IngressRouteTCP.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v3.8/reference/install-configuration/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.ingressclassname",
+          "description": "IngressClassName defines the name of the IngressClass cluster resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.match",
+          "description": "Match defines the router's rule.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares",
+          "description": "Middlewares defines the list of references to MiddlewareTCP resources.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.middlewares._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.priority",
+          "description": "Priority defines the router's priority.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services",
+          "description": "Services defines the list of TCP services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.nodeportlb",
+          "description": "NodePortLB controls, when creating the load-balancer, whether the LB's children are directly the nodes internal IPs using the nodePort when the service type is NodePort. It allows services to be reachable when Traefik runs externally from the Kubernetes cluster but within the same network of the nodes. By default, NodePortLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.proxyprotocol",
+          "description": "ProxyProtocol defines the PROXY protocol configuration. More info: https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/tcp/service/#proxy-protocol Deprecated: ProxyProtocol will not be supported in future APIVersions, please use ServersTransport to configure ProxyProtocol instead.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.proxyprotocol.version",
+          "description": "Version defines the PROXY Protocol version to use.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.serverstransport",
+          "description": "ServersTransport defines the name of ServersTransportTCP resource to use. It allows to configure the transport between Traefik and your servers. Can only be used on a Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.terminationdelay",
+          "description": "TerminationDelay defines the deadline that the proxy sets, after one of its connected peers indicates it has closed the writing capability of its connection, to close the reading capability as well, hence fully terminating the connection. It is a duration in milliseconds, defaulting to 100. A negative value means an infinite deadline (i.e. the reading capability is never closed). Deprecated: TerminationDelay will not be supported in future APIVersions, please use ServersTransport to configure the TerminationDelay instead.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.tls",
+          "description": "TLS determines whether to use TLS when dialing with the backend.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight used when balancing requests between multiple Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.routes._index_.syntax",
+          "description": "Syntax defines the router's rule syntax. More info: https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/tcp/routing/rules-and-priority/#rulesyntax Deprecated: Please do not use this field and rewrite the router rules to use the v3 syntax.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls",
+          "description": "TLS defines the TLS configuration on a layer 4 / TCP Route.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.certresolver",
+          "description": "CertResolver defines the name of the certificate resolver to use. Cert resolvers have to be configured in the static configuration.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains",
+          "description": "Domains defines the list of domains that will be used to issue certificates.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_.main",
+          "description": "Main defines the main domain name.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.domains._index_.sans",
+          "description": "SANs defines the subject alternative domain names.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options",
+          "description": "Options defines the reference to a TLSOption, that specifies the parameters of the TLS connection. If not defined, the `default` TLSOption is used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.options.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.passthrough",
+          "description": "Passthrough defines whether a TLS router will terminate the TLS connection.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.secretname",
+          "description": "SecretName is the name of the referenced Kubernetes Secret to specify the certificate details.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store",
+          "description": "Store defines the reference to the TLSStore, that will be used to store certificates. Please note that only `default` TLSStore can be used.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store.name",
+          "description": "Name defines the name of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressroutetcp.spec.tls.store.namespace",
+          "description": "Namespace defines the namespace of the referenced Traefik resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec",
+          "description": "IngressRouteUDPSpec defines the desired state of a IngressRouteUDP.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.entrypoints",
+          "description": "EntryPoints defines the list of entry point names to bind to. Entry points have to be configured in the static configuration. More info: https://doc.traefik.io/traefik/v3.8/reference/install-configuration/entrypoints/ Default: all.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.ingressclassname",
+          "description": "IngressClassName defines the name of the IngressClass cluster resource.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes",
+          "description": "Routes defines the list of routes.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services",
+          "description": "Services defines the list of UDP services.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_",
+          "description": "Traefik configuration section.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.name",
+          "description": "Name defines the name of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.namespace",
+          "description": "Namespace defines the namespace of the referenced Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.nativelb",
+          "description": "NativeLB controls, when creating the load-balancer, whether the LB's children are directly the pods IPs or if the only child is the Kubernetes Service clusterIP. The Kubernetes Service itself does load-balance to the pods. By default, NativeLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.nodeportlb",
+          "description": "NodePortLB controls, when creating the load-balancer, whether the LB's children are directly the nodes internal IPs using the nodePort when the service type is NodePort. It allows services to be reachable when Traefik runs externally from the Kubernetes cluster but within the same network of the nodes. By default, NodePortLB is false.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.port",
+          "description": "Port defines the port of a Kubernetes Service. This can be a reference to a named port.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
+          "path": "ingressrouteudp.spec.routes._index_.services._index_.weight",
+          "description": "Weight defines the weight used when balancing requests between multiple Kubernetes Service.",
+          "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
+        },
+        {
           "path": "middleware",
           "description": "Traefik configuration section.",
           "source": "https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/"
@@ -15285,6 +16435,7 @@
     "accesscontrolalloworiginlistregex": "accessControlAllowOriginListRegex",
     "accesscontrolexposeheaders": "accessControlExposeHeaders",
     "accesscontrolmaxage": "accessControlMaxAge",
+    "accesslogs": "accessLogs",
     "addauthcookiestoresponse": "addAuthCookiesToResponse",
     "addprefix": "addPrefix",
     "addvaryheader": "addVaryHeader",
@@ -15307,6 +16458,7 @@
     "caoptional": "caOptional",
     "casecret": "caSecret",
     "certfile": "certFile",
+    "certresolver": "certResolver",
     "certsecret": "certSecret",
     "checkperiod": "checkPeriod",
     "ciphersuites": "cipherSuites",
@@ -15331,6 +16483,7 @@
     "disableretryonnetworkerror": "disableRetryOnNetworkError",
     "domaincomponent": "domainComponent",
     "encodedcharacters": "encodedCharacters",
+    "entrypoints": "entryPoints",
     "errorrequestheaders": "errorRequestHeaders",
     "excludedcontenttypes": "excludedContentTypes",
     "excludedips": "excludedIPs",
@@ -15354,6 +16507,7 @@
     "includedcontenttypes": "includedContentTypes",
     "inflightconn": "inFlightConn",
     "inflightreq": "inFlightReq",
+    "ingressclassname": "ingressClassName",
     "initialinterval": "initialInterval",
     "insecureskipverify": "insecureSkipVerify",
     "ipallowlist": "ipAllowList",
@@ -15382,6 +16536,7 @@
     "notafter": "notAfter",
     "notbefore": "notBefore",
     "organizationalunit": "organizationalUnit",
+    "parentrefs": "parentRefs",
     "passhostheader": "passHostHeader",
     "passivehealthcheck": "passiveHealthCheck",
     "passtlsclientcert": "passTLSClientCert",
@@ -15410,6 +16565,7 @@
     "requestheadername": "requestHeaderName",
     "requestheaders": "requestHeaders",
     "requesthost": "requestHost",
+    "respondingtimeouts": "respondingTimeouts",
     "responsecode": "responseCode",
     "responseforwarding": "responseForwarding",
     "responseheadertimeout": "responseHeaderTimeout",
@@ -15417,6 +16573,7 @@
     "retrynonidempotentmethod": "retryNonIdempotentMethod",
     "rootcas": "rootCAs",
     "samesite": "sameSite",
+    "secretname": "secretName",
     "serialnumber": "serialNumber",
     "servername": "serverName",
     "serverstransport": "serversTransport",
@@ -15434,6 +16591,7 @@
     "stspreload": "stsPreload",
     "stsseconds": "stsSeconds",
     "terminationdelay": "terminationDelay",
+    "traceverbosity": "traceVerbosity",
     "trustdomain": "trustDomain",
     "trustforwardheader": "trustForwardHeader",
     "unhealthyinterval": "unhealthyInterval",

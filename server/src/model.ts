@@ -12,7 +12,7 @@ export interface Property {
   line: number;
   /** Distinguishes independent configurations in a multi-document YAML stream. */
   yamlDocumentIndex?: number;
-  /** Kubernetes kind of the YAML document holding this property (CRD files only). */
+  /** Kind of the Traefik CRD in the YAML document holding this property. */
   resourceKind?: string;
   /** Reached through a YAML alias or merge key; its ranges point at the alias. */
   inherited?: boolean;
@@ -39,6 +39,31 @@ export interface TraefikResource {
   name: string;
   range: Range;
   properties: Map<string, Property[]>;
+}
+
+/** Rule of a router, or of a route in an IngressRoute or IngressRouteTCP. */
+export interface RouterRule {
+  property: Property;
+  protocol: TraefikResource['protocol'];
+  /** Value of ruleSyntax, or of syntax in a CRD. */
+  syntax?: string;
+}
+
+export function routerRules({ resources, properties }: AnalyzedDocument): RouterRule[] {
+  const routers = resources.filter(({ type }) => type === 'routers').flatMap(({ protocol, properties: fields }): RouterRule[] => {
+    const property = fields.get('rule')?.[0];
+    return property ? [{ property, protocol, syntax: fields.get('rulesyntax')?.[0].valueText }] : [];
+  });
+  const routes = new Map<string, RouterRule>();
+  const syntaxes = new Map<string, string>();
+  for (const property of properties) {
+    const [spec, section, index, field] = property.path;
+    if (property.path.length !== 4 || spec !== 'spec' || section !== 'routes' || !/^IngressRoute(?:TCP)?$/i.test(property.resourceKind ?? '')) continue;
+    const route = `${property.yamlDocumentIndex}.${index}`;
+    if (field === 'match') routes.set(route, { property, protocol: /tcp$/i.test(property.resourceKind!) ? 'tcp' : 'http' });
+    if (field === 'syntax') syntaxes.set(route, property.valueText);
+  }
+  return [...routers, ...Array.from(routes, ([route, rule]) => ({ ...rule, syntax: syntaxes.get(route) }))];
 }
 
 export interface CertificateReference {

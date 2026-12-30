@@ -1,0 +1,39 @@
+# Kubernetes rejects the first resource: "entrypoints" and "certresolver" need their capital letters, and the
+# field is "middlewares". It accepts the second one, but Traefik disables both routes and answers 404.
+# EXPECT: traefik-unknown-key traefik-unknown-key traefik-unknown-key traefik-rule-matcher traefik-rule-version
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: unknown-fields
+  namespace: shop
+spec:
+  entrypoints: [websecure]
+  routes:
+    - match: Host(`shop.example.com`)
+      kind: Rule
+      middleware:
+        - name: secure-headers
+      services:
+        - name: shop
+          port: 80
+  tls:
+    certresolver: letsencrypt
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: rejected-rules
+  namespace: shop
+spec:
+  entryPoints: [websecure]
+  routes:
+    - match: Host(`shop.example.com`) && PathPrefx(`/api`)
+      kind: Rule
+      services:
+        - name: shop
+          port: 80
+    - match: Host(`shop.example.com`, `www.example.com`)
+      kind: Rule
+      services:
+        - name: shop
+          port: 80

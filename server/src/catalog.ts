@@ -92,13 +92,23 @@ function hubMiddlewareFallbacks(): CatalogEntry[] {
   return entries(paths.flatMap((path) => [path, `${path}.**`]), 'Traefik Hub middleware.');
 }
 
-const CRD_KINDS = new Set(['middleware', 'middlewaretcp']);
+const ROUTE_CRD_KINDS = new Set(['ingressroute', 'ingressroutetcp', 'ingressrouteudp']);
+const CRD_KINDS = new Set(['middleware', 'middlewaretcp', ...ROUTE_CRD_KINDS]);
 
 /** Catalog path of a CRD property, or undefined when the catalog does not describe that resource. */
 export function crdCatalogPath(resourceKind: string | undefined, path: string[]): string[] | undefined {
   const kind = resourceKind?.toLowerCase();
   if (!kind || !CRD_KINDS.has(kind) || path[0] !== 'spec' || path.length < 2) return undefined;
   return [kind, ...normalizeCatalogPath(path)];
+}
+
+/** The official spelling of a known IngressRoute field written with other capitals, which Kubernetes rejects. */
+export function misspelledRouteField(entry: CatalogEntry, field: string): string | undefined {
+  const parts = entry.path.split('.');
+  const name = parts.at(-1)!;
+  if (!ROUTE_CRD_KINDS.has(parts[0]) || name === '_name_') return undefined;
+  const official = keyCasing(name) ?? name;
+  return official === field ? undefined : official;
 }
 
 export function keyCasing(key: string): string | undefined {

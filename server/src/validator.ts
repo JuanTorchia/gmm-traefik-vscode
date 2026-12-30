@@ -1,6 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { crdCatalogPath, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, normalizeCatalogPath } from './catalog';
-import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, misspelledRouteField, normalizeCatalogPath } from './catalog';
+import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 import { unescapedHashDollars } from './composeHash';
 import { invalidArguments, parseRule, RuleFinding, RuleSyntax, syntaxOf, unknownMatchers } from './rule';
@@ -25,6 +25,7 @@ export function validateDocument(
     diagnostics.push(...validateServersTransport(document));
   }
   diagnostics.push(...validateResources(document, settings, workspace));
+  diagnostics.push(...routerRules(document).flatMap((rule) => validateRule(rule, ruleSyntaxes(document, rule, settings, workspace))));
   if (document.kind === 'compose') diagnostics.push(...validateHashEscaping(document));
   if (settings.tlsLint) diagnostics.push(...[document.properties, ...document.serviceOptions].flatMap(validateTls));
   if (settings.securityLint) diagnostics.push(...validateSecurity(document));
@@ -108,18 +109,29 @@ function validateCommandFlags(document: AnalyzedDocument): Diagnostic[] {
 function validateCrdCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
   const entries = getEntries(settings.version, 'crd');
   const diagnostics: Diagnostic[] = [];
+  let unknown: Property | undefined;
   for (const property of document.properties) {
     const catalogPath = crdCatalogPath(property.resourceKind, property.path);
-    if (!catalogPath || isKnownPath(entries, catalogPath)) continue;
+    // The fields below an unknown one come right after it, and are part of the same mistake.
+    if (!catalogPath || (unknown && isBelow(property, unknown))) continue;
+    const entry = findEntry(entries, catalogPath);
+    const official = entry && misspelledRouteField(entry, property.displayPath.at(-1)!);
+    if (entry && !official) continue;
+    if (!entry) unknown = property;
     diagnostics.push({
       range: property.keyRange,
       severity: DiagnosticSeverity.Warning,
       source: 'Traefik',
       code: 'traefik-unknown-key',
-      message: `Unknown ${property.resourceKind} field “${property.displayPath.join('.')}”.`,
+      message: `Unknown ${property.resourceKind} field “${property.displayPath.join('.')}”.${official ? ` Use “${official}”.` : ''}`,
     });
   }
   return diagnostics;
+}
+
+function isBelow(property: Property, ancestor: Property): boolean {
+  return property.yamlDocumentIndex === ancestor.yamlDocumentIndex && property.path.length > ancestor.path.length
+    && ancestor.path.every((part, index) => part === property.path[index]);
 }
 
 function validateResources(document: AnalyzedDocument, settings: ServerSettings, workspace: WorkspaceDefinitions): Diagnostic[] {
@@ -136,7 +148,6 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
       diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
     }
     const allowInterpolation = document.kind === 'compose';
-    if (rule) diagnostics.push(...validateRule(rule, resource.protocol, ruleSyntaxes(document, resource, settings, workspace)));
     if (service) diagnostics.push(...validateReference(service, resource.protocol, workspace.services, 'service', allowInterpolation));
     for (const middleware of propertyValues(first(resource, 'middlewares'))) {
       diagnostics.push(...validateReferenceValue(middleware, first(resource, 'middlewares')!, resource.protocol, workspace.middlewares, 'middleware', allowInterpolation));
@@ -163,15 +174,14 @@ function isParentRouter(resource: TraefikResource, settings: ServerSettings, wor
 }
 
 /** Syntaxes the Traefik that reads this router may use, the most likely first. */
-function ruleSyntaxes(document: AnalyzedDocument, resource: TraefikResource, settings: ServerSettings, workspace: WorkspaceDefinitions): RuleSyntax[] {
-  const own = first(resource, 'rulesyntax')?.valueText;
+function ruleSyntaxes(document: AnalyzedDocument, { syntax: own }: RouterRule, settings: ServerSettings, workspace: WorkspaceDefinitions): RuleSyntax[] {
   if (own === 'v2' || own === 'v3') return [own];
   const syntaxes = [settings.version, ...document.imageVersions].map(syntaxOf);
   if (workspace.defaultsToRuleSyntaxV2) syntaxes.push('v2');
   return [...new Set(syntaxes)];
 }
 
-function validateRule(property: Property, protocol: string, syntaxes: RuleSyntax[]): Diagnostic[] {
+function validateRule({ property, protocol }: RouterRule, syntaxes: RuleSyntax[]): Diagnostic[] {
   const rule = property.valueText;
   if (!rule.trim()) return [];
   const parsed = parseRule(rule);
