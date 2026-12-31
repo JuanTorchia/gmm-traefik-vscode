@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { analyzeDocument } from './analyzer';
 import { certificateHover, certificateLenses } from './certificates';
+import { REPORT_COMMAND, reportActions, reportUrl } from './falsePositive';
 import { AnalyzedDocument, DEFAULT_SETTINGS } from './model';
 import { collectWorkspaceDefinitions, provideCodeActions, provideCompletions, provideHover, provideSymbols } from './providers';
 import { validateDocument } from './validator';
@@ -36,12 +37,14 @@ let settings = DEFAULT_SETTINGS;
 let hasConfiguration = false;
 let canRegisterConfiguration = false;
 let canWatchFiles = false;
+let canOpenLinks = false;
 let workspaceRoots: string[] = [];
 
 connection.onInitialize((params: InitializeParams): InitializeResult => {
   hasConfiguration = Boolean(params.capabilities.workspace?.configuration);
   canRegisterConfiguration = Boolean(params.capabilities.workspace?.didChangeConfiguration?.dynamicRegistration);
   canWatchFiles = Boolean(params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration);
+  canOpenLinks = Boolean(params.capabilities.window?.showDocument?.support);
   const rootUris = params.workspaceFolders?.map((folder) => folder.uri) ?? (params.rootUri ? [params.rootUri] : []);
   workspaceRoots = rootUris.map(uriToPath).filter((value): value is string => value !== undefined);
   return {
@@ -52,6 +55,7 @@ connection.onInitialize((params: InitializeParams): InitializeResult => {
       documentSymbolProvider: true,
       codeLensProvider: { resolveProvider: false },
       codeActionProvider: { codeActionKinds: [CodeActionKind.QuickFix] },
+      executeCommandProvider: canOpenLinks ? { commands: [REPORT_COMMAND] } : undefined,
     },
   };
 });
@@ -103,7 +107,16 @@ connection.onHover((params): Hover | null => {
 connection.onCodeAction((params): CodeAction[] => {
   const document = documents.get(params.textDocument.uri);
   const state = analyzed.get(params.textDocument.uri);
-  return document && state && settings.validate ? provideCodeActions(state, document, params.range, params.context.diagnostics) : [];
+  if (!document || !settings.validate) return [];
+  return [
+    ...(state ? provideCodeActions(state, document, params.range, params.context.diagnostics) : []),
+    ...(canOpenLinks ? reportActions(params.context) : []),
+  ];
+});
+
+connection.onExecuteCommand(async ({ command, arguments: [rule] = [] }) => {
+  const uri = command === REPORT_COMMAND ? reportUrl(rule, settings) : undefined;
+  if (uri) await connection.window.showDocument({ uri, external: true });
 });
 
 connection.onDocumentSymbol((params): DocumentSymbol[] => {

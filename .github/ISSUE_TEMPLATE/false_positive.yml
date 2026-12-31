@@ -1,0 +1,46 @@
+name: False positive
+description: Report a diagnostic on configuration that Traefik accepts
+title: "False positive: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: The **Report false positive** quick fix fills in the rule and the versions. Remove secrets, hostnames and other private values from what you add.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The code shown next to the diagnostic.
+      placeholder: traefik-unknown-key
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: Extension or language server version
+      placeholder: 0.5.0
+    validations:
+      required: true
+  - type: input
+    id: traefik-version
+    attributes:
+      label: Traefik version in the settings
+      description: Value of `traefik.version`.
+      placeholder: "3.8"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal sanitized configuration
+      description: The smallest YAML, TOML or Compose sample that gets the diagnostic.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Why it is valid
+      description: What Traefik does with this configuration, or a link to its documentation.
+    validations:
+      required: true

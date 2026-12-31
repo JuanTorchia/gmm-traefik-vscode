@@ -6,6 +6,7 @@
 
 - Validate router rules with the grammar Traefik uses, in labels, YAML and TOML. `Host('a.com')`, `Host(a.com)`, matchers without an operator, a single `&` and v1 `Host:a.com` now get an error, and ``Host(`a.com`, `b.com`)`` gets a warning in v3. Traefik drops the router in all of these cases. The results match `traefik:v3.8.3` and `traefik:v2.11`.
 - Quick fix that replaces the single quotes of a rule with backticks.
+- Quick fix **Report false positive** on every diagnostic. It opens a new GitHub issue in the browser with the rule id, the extension version and the Traefik version already filled in, and nothing from the file. It is listed after the other quick fixes.
 - Accept v2 rules when the router sets `ruleSyntax: v2`, a file in the workspace sets `core.defaultRuleSyntax: v2`, or the Compose file runs a Traefik 2 image.
 - Apply the security and TLS lint to the flags in the `command` of a Compose service that runs Traefik: `--api.insecure=true`, `insecureSkipVerify` and an HTTP entryPoint without an HTTPS redirect now get the same diagnostics as in `traefik.yml`.
 - Check the `entrypoints` and `tls.certresolver` of routers against the names those flags define. Nothing is reported when part of the configuration is unknown, such as a variable in a flag name or another Traefik service with a configuration file.

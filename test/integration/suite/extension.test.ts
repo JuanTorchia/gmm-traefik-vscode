@@ -94,6 +94,11 @@ suite('traefik extension', () => {
     assert.strictEqual(diagnostic?.code, 'traefik-rule-syntax');
     const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', doc.uri, diagnostic.range, vscode.CodeActionKind.QuickFix.value);
     const fix = actions.find((action) => action.title === 'Replace single quotes with backticks');
+    // VS Code can append actions of its own.
+    assert.deepStrictEqual(actions.slice(0, 2).map(({ title, isPreferred }) => [title, Boolean(isPreferred)]), [
+      ['Replace single quotes with backticks', true],
+      ['Report false positive (traefik-rule-syntax)', false],
+    ]);
     assert.ok(fix?.edit && await vscode.workspace.applyEdit(fix.edit), 'no quick fix');
     assert.match(doc.getText(), /rule: Host\(`example\.com`\)\n/);
     assert.deepStrictEqual(await waitFor(() => vscode.languages.getDiagnostics(doc.uri), (items) => items.length === 0), []);
@@ -110,6 +115,8 @@ suite('traefik extension', () => {
       (items) => items.some((item) => String(item.code) === 'gateway-tls-certificate-required')
     );
     assert.ok(diagnostics.some((item) => String(item.code) === 'gateway-tls-certificate-required'));
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>('vscode.executeCodeActionProvider', broken.uri, diagnostics[0].range, vscode.CodeActionKind.QuickFix.value);
+    assert.ok(actions.some((action) => action.title === 'Report false positive (gateway-tls-certificate-required)'));
 
     const partial = await vscode.workspace.openTextDocument({
       language: 'yaml',
