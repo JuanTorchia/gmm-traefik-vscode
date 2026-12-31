@@ -582,6 +582,65 @@ describe('static catalog lists of objects', () => {
   });
 });
 
+describe('static and dynamic configuration in one file', () => {
+  const mixed = (...file: string[]): string => ['entryPoints:', '  web:', '    address: ":80"', 'providers:', '  file:', ...file.map((line) => `    ${line}`),
+    'http:', '  routers:', '    web:', '      rule: Host(`a.example.com`)', '      service: app', '  services:', '    app:', '      loadBalancer:', '        servers:',
+    '          - url: http://app:80', 'tls:', '  options:', '    default:', '      minVersion: VersionTLS12', ''].join('\n');
+  const unknown = (name: string, text: string): string[] => validate(name, text).filter(({ code }) => code === 'traefik-unknown-key').map(({ message }) => /“(.*)”/.exec(String(message))![1]);
+  const self = mixed('filename: /etc/traefik/traefik.yml');
+
+  it('accepts dynamic sections when the file provider reads the same file', () => {
+    assert.deepEqual(validate('traefik.yml', self), []);
+    assert.deepEqual(validate('traefik.yml', self, { version: '2.11' }), []);
+    assert.deepEqual(validate('traefik.yml', mixed('filename: ./traefik.yml', 'watch: true')), []);
+    assert.deepEqual(validate('traefik.toml', `[entryPoints.web]
+address = ":80"
+[providers.file]
+filename = "/etc/traefik/traefik.toml"
+[http.routers.web]
+rule = "Host(\`a.example.com\`)"
+service = "app"
+[[http.services.app.loadBalancer.servers]]
+url = "http://app:80"
+`), []);
+  });
+
+  it('accepts variants of the deployed file and other file names', () => {
+    for (const name of ['prod.traefik.yml', 'compose-traefik.yml']) assert.deepEqual(validate(name, self), [], name);
+    assert.deepEqual(validate('proxy.yml', mixed('filename: /etc/traefik/proxy.yml')), []);
+  });
+
+  it('keeps reporting dynamic sections that Traefik ignores', () => {
+    for (const file of [['watch: true'], ['filename: /etc/traefik/dynamic.yml'], ['filename: /etc/traefik/traefik.yml', 'directory: /etc/traefik/dynamic']]) {
+      const keys = unknown('traefik.yml', mixed(...file));
+      assert.ok(keys.includes('http.routers.web.rule') && keys.includes('tls.options'), file.join());
+    }
+  });
+
+  it('validates each section with its own options', () => {
+    const text = self.replace('address:', 'adress:').replace('service: app', 'servce: app').replace('minVersion', 'minVersoin');
+    assert.deepEqual(unknown('traefik.yml', text), ['entryPoints.web.adress', 'http.routers.web.servce', 'tls.options.default.minVersoin']);
+    assert.ok(validate('traefik.yml', text).some(({ code }) => code === 'traefik-router-service'));
+    assert.deepEqual(unknown('traefik.yml', `${self}routers: {}\n`), ['routers']);
+  });
+
+  it('completes and describes the options of both kinds', () => {
+    const complete = (text: string, line: number, character: number): string[] => {
+      const document = TextDocument.create('file:///workspace/traefik.yml', 'yaml', 1, text);
+      return provideCompletions(analyzeDocument(document), document, { line, character }, DEFAULT_SETTINGS).map(({ label }) => label);
+    };
+    const root = complete(self, self.split('\n').length - 1, 0);
+    assert.ok(['entryPoints', 'providers', 'http', 'tls'].every((key) => root.includes(key)));
+    assert.ok(!root.includes('rule'));
+    assert.equal(new Set(root).size, root.length);
+    assert.ok(complete(self, 9, 6).includes('middlewares'));
+    assert.ok(complete(self, 2, 4).includes('address'));
+    const hover = (line: number): string => JSON.stringify(provideHover(analyze('traefik.yml', self), { line, character: 7 }, DEFAULT_SETTINGS));
+    assert.match(hover(9), /http\.routers\.web\.rule/);
+    assert.match(hover(2), /entryPoints\.web\.address/);
+  });
+});
+
 describe('Traefik flags in the command of a Compose service', () => {
   const service = (image: string, ...lines: string[]): string => ['services:', '  proxy:', `    image: ${image}`, ...lines.map((line) => `    ${line}`), ''].join('\n');
   const list = (image: string, ...flags: string[]): string => service(image, 'command:', ...flags.map((flag) => `  - ${flag}`));
