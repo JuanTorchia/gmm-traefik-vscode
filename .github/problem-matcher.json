@@ -1,0 +1,18 @@
+{
+  "problemMatcher": [
+    {
+      "owner": "traefik-config-check",
+      "pattern": [
+        {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|notice): (.+) \\[([a-z0-9-]+)\\]$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "message": 5,
+          "code": 6
+        }
+      ]
+    }
+  ]
+}

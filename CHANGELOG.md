@@ -12,6 +12,7 @@
 - Warn about a `basicAuth` password hash in Compose labels whose `$` is not doubled, with a quick fix. Compose replaces parts of the hash with empty variables and Traefik answers 401. Variables such as `${USERS}` and `$HASH` are accepted.
 - Validate the `match` of each route in `IngressRoute` and `IngressRouteTCP` with the same rule checks and quick fix. Kubernetes accepts a rule such as ``Host(`a.com`) && PathPrefx(`/api`)``, but Traefik disables the router and answers 404. The `syntax` of the route selects v2 or v3.
 - Warn about unknown fields in `IngressRoute`, `IngressRouteTCP` and `IngressRouteUDP`, from the official CRD schemas, and describe the known ones on hover. Kubernetes rejects `entrypoints`, `middleware` and `tls.certresolver`; the warning gives the right capital letters when only those differ.
+- `traefik-language-server check` reports the same diagnostics in a terminal and exits with 1 when it finds errors. A GitHub Action, `JuanTorchia/gmm-traefik-vscode`, runs it on a repository and shows the problems as annotations.
 
 ### Fixed
 

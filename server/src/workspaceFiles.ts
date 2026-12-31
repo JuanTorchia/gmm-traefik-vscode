@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 
-const MAX_FILES = 4_000;
+export const MAX_FILES = 4_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const SKIP = new Set(['.git', '.idea', '.vscode', 'node_modules', 'vendor', 'dist', 'build', 'out', 'target']);
 

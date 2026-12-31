@@ -1,6 +1,6 @@
 // Packs npm/out, installs the tarball in an empty directory and runs a real LSP session against the installed command.
 const assert = require('node:assert/strict');
-const { execFileSync, spawn } = require('node:child_process');
+const { execFileSync, spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -61,6 +61,12 @@ async function main() {
     assert.deepEqual(codes.sort(), ['traefik-undefined-middleware', 'traefik-undefined-service']);
     assert.ok(symbols.length > 0);
   }));
+
+  for (const [file, status] of [['examples/dynamic/routes.yml', 0], ['examples/dynamic/rules.yml', 1], ['examples/missing.yml', 2]]) {
+    const result = spawnSync(process.execPath, [path.join(temp, 'node_modules/traefik-language-server/bin/traefik-language-server.js'), 'check', file], { cwd: root, encoding: 'utf8' });
+    console.log(`check ${file}: exit ${result.status}`);
+    assert.equal(result.status, status, result.stdout + result.stderr);
+  }
 }
 
 const timeout = setTimeout(() => { console.error('Timed out waiting for the language server.'); process.exit(1); }, 90_000);

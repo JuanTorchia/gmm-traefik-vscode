@@ -8,4 +8,6 @@ The server classifies documents before parsing. Non-Traefik YAML returns an empt
 
 `server/src/cli.ts` is the entry point of the `traefik-language-server` npm package. `scripts/build-npm-package.cjs` bundles it with the server, catalogs and dependencies into `npm/out`; the VSIX does not include it.
 
+The `check` subcommand (`server/src/check.ts`) runs the validators of the server on files. `action.yml` runs it through the npm package with the version in `package.json` at the ref of the action, so a ref with a version that is not on npm fails.
+
 Client and server dependencies are bundled by esbuild. Only one root dependency tree is installed during development and CI; the VSIX contains no `node_modules`.

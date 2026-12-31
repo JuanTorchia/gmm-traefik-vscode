@@ -172,6 +172,55 @@ language-servers = ["taplo", "tombi", "traefik"]
 
 Zed cannot run this server from `settings.json` alone. It only starts language servers that are built in or [registered by an extension](https://zed.dev/docs/extensions/languages#language-servers), and there is no Zed extension for this server.
 
+## Terminal and GitHub Actions
+
+`traefik-language-server check` reports the diagnostics of the editor in a terminal. It needs Node.js 22 or newer and a version of the npm package later than 0.5.0.
+
+```sh
+npx traefik-language-server check
+npx traefik-language-server check --traefik-version 2.11 traefik.yml dynamic/
+```
+
+```text
+dynamic/rules.yml:7:13: error: Traefik rules do not accept single quotes. Use backticks, as in Host(`example.com`). [traefik-rule-syntax]
+1 error, 0 warnings, 0 notices in 1 Traefik file.
+```
+
+Without paths it checks the current directory. Files that are not Traefik configuration are skipped. The current directory is also the workspace: references resolve against the dynamic configuration below it, and certificates are read only inside it. The exit code is 1 when there are errors, 0 when there are only warnings and notices, and 2 when the check cannot run.
+
+The GitHub Action runs the same check and shows the problems as annotations. Save this as `.github/workflows/traefik.yml` and replace `vX.Y.Z` with a [release](https://github.com/JuanTorchia/gmm-traefik-vscode/releases) later than v0.5.0:
+
+```yaml
+name: Traefik configuration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: JuanTorchia/gmm-traefik-vscode@vX.Y.Z
+        with:
+          paths: |
+            traefik.yml
+            dynamic
+```
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `paths` | `.` | Files and directories to check, one per line, relative to the root of the repository. |
+| `traefik-version` | `3.8` | Traefik reference version, `2.11` or `3.8`. |
+| `version` | version of the action | Version of the `traefik-language-server` npm package. |
+
+The action installs Node.js 24 for the rest of the job.
+
 ## Settings
 
 <!-- settings:start -->
