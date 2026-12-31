@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Diagnostic, DiagnosticSeverity, Position, Range } from 'vscode-languageserver/node';
 import { TextDocument } from 'vscode-languageserver-textdocument';
 import { Alias, isAlias, isMap, isNode, isPair, isScalar, isSeq, Node as YAMLNode, Pair, parseAllDocuments, Scalar, visit, YAMLMap } from 'yaml';
@@ -683,6 +684,7 @@ function stripLabelPrefix(pathParts: string[]): string[] {
 }
 
 function fileNameFromUri(uri: string): string {
+  try { return fileURLToPath(uri); } catch { /* Not a file on this system, such as an untitled document. */ }
   try { return decodeURIComponent(new URL(uri).pathname); } catch { return uri; }
 }
 

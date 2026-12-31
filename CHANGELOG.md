@@ -20,6 +20,7 @@
 - Resources of other API groups in a file with Traefik CRDs are not validated as Traefik resources.
 - Flags in a Compose `command` are no longer reported when the service mounts a static configuration file such as `/etc/traefik/traefik.yml`, because Traefik then ignores them.
 - Router rules: accept `HostHeader` in v2, report `PathRegexp` in v2 and capitalizations that Traefik does not accept such as `hostRegexp`, and stop reading text inside a quoted value as a matcher.
+- On Windows, find `certFile` and `keyFile` paths that are relative to the configuration file. Only paths relative to the workspace folder worked.
 
 ## [0.5.0] - 2026-12-28
 
