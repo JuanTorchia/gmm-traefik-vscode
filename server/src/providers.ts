@@ -17,7 +17,7 @@ import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeIn
 import { positionContains } from './analyzer';
 import { unescapedHashDollars } from './composeHash';
 import { backtickEdits, parseRule } from './rule';
-import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, isBasicAuthUsers, optionKind, Property, propertyValues, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none') return [];
@@ -25,14 +25,16 @@ export function provideCompletions(document: AnalyzedDocument, textDocument: Tex
   if (document.kind === 'compose') return labelCompletions(line, position, settings);
   const text = textDocument.getText();
   let parent = inferYamlParent(text, position.line, line);
-  let kind: 'static' | 'dynamic' | 'crd' = document.kind === 'static' ? 'static' : 'dynamic';
+  let kind: 'static' | 'dynamic' | 'crd' = optionKind(document, parent) === 'static' ? 'static' : 'dynamic';
   if (document.kind === 'kubernetes') {
     const crdPath = crdCatalogPath(resourceKindAt(text, position.line), parent);
     if (!crdPath) return [];
     parent = crdPath;
     kind = 'crd';
   }
-  const entries = getEntries(settings.version, kind);
+  const entries = document.readsItself && parent.length === 0
+    ? [...getEntries(settings.version, 'static'), ...getEntries(settings.version, 'dynamic').filter(({ path }) => optionKind(document, [path.split('.')[0]]) === 'dynamic')]
+    : getEntries(settings.version, kind);
   // An explicit edit range makes clients filter on the key being typed, not on their own word boundaries.
   const range = replaceRange(position, /[A-Za-z0-9_-]*$/.exec(line)?.[0].length ?? 0);
   return completionChildren(entries, parent).map((child) => ({
@@ -63,7 +65,8 @@ function replaceRange(position: Position, length: number): Range {
 export function provideHover(document: AnalyzedDocument, position: Position, settings: ServerSettings): Hover | undefined {
   const property = document.properties.find((candidate) => !candidate.inherited && positionContains(candidate.keyRange, position));
   if (!property) return undefined;
-  const kind = document.kind === 'compose' ? 'labels' : document.kind === 'kubernetes' ? 'crd' : document.kind;
+  const option = optionKind(document, property.path);
+  const kind = option === 'compose' ? 'labels' : option === 'kubernetes' ? 'crd' : option;
   if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels' && kind !== 'crd') return undefined;
   const catalogPath = kind === 'crd' ? crdCatalogPath(property.resourceKind, property.path) : normalizeCatalogPath(property.path);
   if (!catalogPath) return undefined;

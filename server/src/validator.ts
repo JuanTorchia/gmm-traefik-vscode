@@ -1,6 +1,6 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, misspelledRouteField, normalizeCatalogPath } from './catalog';
-import { AnalyzedDocument, isBasicAuthUsers, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, isBasicAuthUsers, optionKind, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 import { unescapedHashDollars } from './composeHash';
 import { invalidArguments, parseRule, RuleFinding, RuleSyntax, syntaxOf, unknownMatchers } from './rule';
@@ -18,10 +18,10 @@ export function validateDocument(
   if (!settings.validate) return diagnostics;
   diagnostics.push(...validateCatalog(document, settings));
   diagnostics.push(...validateCommandFlags(document));
-  if (document.kind === 'static' && settings.version === '3.8') {
+  if ((document.kind === 'static' || document.readsItself) && settings.version === '3.8') {
     diagnostics.push(...validateGatewaySelection(document));
   }
-  if (document.kind === 'dynamic' && settings.version === '3.8') {
+  if ((document.kind === 'dynamic' || document.readsItself) && settings.version === '3.8') {
     diagnostics.push(...validateServersTransport(document));
   }
   diagnostics.push(...validateResources(document, settings, workspace));
@@ -71,17 +71,16 @@ function validateServersTransport(document: AnalyzedDocument): Diagnostic[] {
 
 function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
   if (document.kind === 'kubernetes') return validateCrdCatalog(document, settings);
-  const kind = document.kind === 'compose' ? 'labels' : document.kind;
-  if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels') return [];
-  const selected = getEntries(settings.version, kind);
   const otherVersion = settings.version === '3.8' ? '2.11' : '3.8';
-  const other = getEntries(otherVersion, kind);
   const diagnostics: Diagnostic[] = [];
   for (const property of document.properties) {
+    const option = optionKind(document, property.path);
+    const kind = option === 'compose' ? 'labels' : option;
+    if (kind !== 'static' && kind !== 'dynamic' && kind !== 'labels') continue;
     const normalized = normalizeCatalogPath(property.path);
-    if (isKnownPath(selected, normalized)) continue;
+    if (isKnownPath(getEntries(settings.version, kind), normalized)) continue;
     if (isStructuralName(normalized, kind)) continue;
-    const wrongVersion = isKnownPath(other, normalized);
+    const wrongVersion = isKnownPath(getEntries(otherVersion, kind), normalized);
     diagnostics.push({
       range: property.keyRange,
       severity: DiagnosticSeverity.Warning,
@@ -140,7 +139,7 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     if (resource.type !== 'routers') continue;
     const rule = first(resource, 'rule');
     const service = first(resource, 'service');
-    if (document.kind === 'dynamic') {
+    if (document.kind === 'dynamic' || document.readsItself) {
       if (!rule && resource.protocol !== 'udp') diagnostics.push(issue(resource.range, 'traefik-router-rule', `Router “${resource.name}” has no rule.`));
       if (!service && !isParentRouter(resource, settings, workspace)) diagnostics.push(issue(resource.range, 'traefik-router-service', `Router “${resource.name}” has no service.`));
     }

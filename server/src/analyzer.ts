@@ -559,7 +559,17 @@ function finish(
   const resources = collectResources(properties, kind);
   const entryPoints = definedNames(properties, 'entrypoints');
   const certificateResolvers = definedNames(properties, 'certificatesresolvers');
-  return { uri, fileName, text, kind, properties, commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+  return { uri, fileName, text, kind, readsItself: (kind === 'static' || kind === 'dynamic') && readsItself(fileName, properties), properties, commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources, entryPoints, certificateResolvers, certificates: collectCertificates(properties), syntaxDiagnostics };
+}
+
+function readsItself(fileName: string, properties: readonly Property[]): boolean {
+  const option = (name: string): string => properties.find(({ path: parts }) => parts.join('.') === `providers.file.${name}`)?.valueText ?? '';
+  // Traefik ignores filename when directory is set.
+  if (option('directory')) return false;
+  const target = path.win32.basename(option('filename'));
+  if (!target) return false;
+  // Repositories keep variants of the deployed file, such as prod.traefik.yml or traefik.yml.example.
+  return `.${path.basename(fileName).replace(/[-_]/g, '.')}.`.includes(`.${target.replace(/[-_]/g, '.')}.`);
 }
 
 function definedNames(properties: readonly Property[], section: string): Set<string> {
@@ -687,7 +697,7 @@ function fileNameFromUri(uri: string): string {
 }
 
 function empty(uri: string, fileName: string, text: string): AnalyzedDocument {
-  return { uri, fileName, text, kind: 'none', properties: [], commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
+  return { uri, fileName, text, kind: 'none', readsItself: false, properties: [], commandFlags: [], serviceOptions: [], imageVersions: [], defaultsToRuleSyntaxV2: RULE_SYNTAX_V2_DEFAULT.test(text), resources: [], entryPoints: new Set(), certificateResolvers: new Set(), certificates: [], syntaxDiagnostics: [] };
 }
 
 export function positionContains(range: Range, position: Position): boolean {

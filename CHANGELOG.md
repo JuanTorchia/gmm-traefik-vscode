@@ -15,6 +15,7 @@
 
 ### Fixed
 
+- Dynamic sections (`http`, `tcp`, `udp` and `tls`) in a static file are no longer reported as unknown when `providers.file.filename` points to that same file, as in the cookiecutter-django template. They get the checks, completion and hover of dynamic configuration. Without that reference, or when `providers.file.directory` is also set, Traefik ignores them and the warning stays.
 - An unknown field in a Traefik CRD is reported once, not again for each field below it.
 - Resources of other API groups in a file with Traefik CRDs are not validated as Traefik resources.
 - Flags in a Compose `command` are no longer reported when the service mounts a static configuration file such as `/etc/traefik/traefik.yml`, because Traefik then ignores them.

@@ -85,6 +85,8 @@ export interface AnalyzedDocument {
   fileName: string;
   text: string;
   kind: DocumentKind;
+  /** The file provider reads this same file, so it holds static and dynamic options. */
+  readsItself: boolean;
   properties: Property[];
   commandFlags: CommandFlag[];
   /** Static options of each Traefik service in a Compose file, read from its flags. */
@@ -98,6 +100,14 @@ export interface AnalyzedDocument {
   certificateResolvers: Set<string>;
   certificates: CertificateReference[];
   syntaxDiagnostics: Diagnostic[];
+}
+
+const DYNAMIC_ROOTS = new Set(['http', 'tcp', 'udp', 'tls']);
+
+/** Kind of the options below a path, which depends on its section when the file is both static and dynamic. */
+export function optionKind(document: AnalyzedDocument, path: readonly string[]): DocumentKind {
+  if (!document.readsItself) return document.kind;
+  return DYNAMIC_ROOTS.has(path[0]) ? 'dynamic' : 'static';
 }
 
 export interface WorkspaceDefinitions {
