@@ -42,6 +42,7 @@ Only a fix for a disclosed CVE or a critical crash that prevents normal use may 
 | Kubernetes Gateway provider | [YAML](examples/gateway-provider/traefik.yml) · [TOML](examples/gateway-provider/traefik.toml) | Traefik 3.8 flags conflicting `gatewayClass` and `labelSelector` values and warns about legacy selectors. |
 | Dynamic routers, references, outline and navigation | [`examples/dynamic/routes.yml`](examples/dynamic/routes.yml) | Lists router/service symbols and reports two unresolved references. |
 | Docker/Compose/Swarm labels | [`examples/compose/docker-compose.yml`](examples/compose/docker-compose.yml) | Completes and validates each `traefik.*` label segment, including middleware options. |
+| Routers shared by Compose services | [`examples/compose/compose.blue-green.yml`](examples/compose/compose.blue-green.yml) | Accepts a router that two services define with the same labels, and flags one whose labels differ. |
 | Traefik flags in a Compose `command` | [`examples/compose/compose.flags.yml`](examples/compose/compose.flags.yml) | Flags a misspelled certificate resolver option in a file without labels. |
 | Security and references in a Compose `command` | [`examples/compose/compose.security.yml`](examples/compose/compose.security.yml) | Flags an open API, undefined entryPoint and resolver names, and a password hash whose `$` Compose would replace. |
 | Traefik Kubernetes CRDs | [`examples/kubernetes/ingressroute.yml`](examples/kubernetes/ingressroute.yml) | Completes `Middleware` fields and validates them and those of `IngressRoute` in multi-document manifests. |
@@ -74,7 +75,7 @@ The extension deliberately does not register a replacement YAML language. Ordina
 - `basicAuth` password hashes in Compose labels with a `$` that Compose would read as a variable, which makes Traefik reject the login. A quick fix writes `$$`. Variables such as `${USERS}` are accepted.
 - Router rules that Traefik rejects, in labels, YAML, TOML and the `match` of `IngressRoute` and `IngressRouteTCP`: single quotes or no quotes around a value, matchers without `&&` or `||`, a single `&`, v1 `Host:example.com` and wrong value counts. A quick fix replaces single quotes with backticks. Rules are read as v2 or v3 according to `ruleSyntax` (`syntax` in a CRD), `core.defaultRuleSyntax`, the Traefik image in the Compose file and `traefik.version`, and v2 forms such as ``Host(`a`, `b`)`` or named `HostRegexp` placeholders get a warning in v3.
 - Undefined service, middleware, entryPoint and certificate-resolver references across the workspace (`api@internal` and other provider references are understood).
-- Routers without a rule or service, and duplicate routers.
+- Routers without a rule or service, and duplicate routers. Compose services may define the same router if its options and the service and middlewares it uses are the same, because Traefik merges them. If anything except the server port differs, or no label names a service, Traefik drops the router and it is reported.
 - Conservative security lint: dashboard/API on the insecure entryPoint, dashboard routers without authentication, HTTP entryPoints without an HTTPS redirect.
 - TLS lint: TLS 1.0/1.1, weak cipher suites and `insecureSkipVerify`.
 - Gateway API workspace checks for missing Gateways/listeners, listener hostname intersection, missing Services/ports, cross-namespace references without a `ReferenceGrant`, filter configuration, terminating TLS listeners without certificates and duplicate route matches.
@@ -95,7 +96,7 @@ Gateway API manifests use a reproducible catalog generated from the official v1.
 
 ![Label completion](docs/images/labels.png)
 
-`traefik.*` labels are completed and validated segment by segment, in both list and map syntax.
+`traefik.*` labels are completed and validated segment by segment, in both list and map syntax. Custom labels such as `traefik.constraint-label`, which Traefik ignores and provider `constraints` can match, are accepted; misspelled ones such as `traefik.htpp` or `traefik.enabled` get a warning.
 
 ### Outline
 

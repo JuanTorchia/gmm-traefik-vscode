@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- A router that several Compose services define with the same configuration, as in blue/green deployments, is no longer reported as defined more than once: Traefik merges it. The error stays when the router, or the service or middlewares it uses, differ, and when no label names its service, because then Traefik drops the router or disables it.
+- Custom labels outside `traefik.http`, `tcp`, `udp` and `tls`, such as `traefik.constraint-label`, are no longer reported as unknown, and neither is `traefik.docker.lbswarm`. Misspelled labels (`traefik.htpp`, `traefik.enabled`), options in the wrong place (`traefik.routers`, `traefik.network`) and v1 labels (`traefik.frontend.rule`) still are.
 - Dynamic sections (`http`, `tcp`, `udp` and `tls`) in a static file are no longer reported as unknown when `providers.file.filename` points to that same file, as in the cookiecutter-django template. They get the checks, completion and hover of dynamic configuration. Without that reference, or when `providers.file.directory` is also set, Traefik ignores them and the warning stays.
 - An unknown field in a Traefik CRD is reported once, not again for each field below it.
 - Resources of other API groups in a file with Traefik CRDs are not validated as Traefik resources.

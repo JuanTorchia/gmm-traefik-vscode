@@ -1,0 +1,33 @@
+# Two services share the "users" router. Traefik merges routers with the same configuration and balances between both services.
+# The "reports" routers differ in their rule: Traefik drops the router and answers 404.
+# traefik.constraint-label is not an option: it is a custom label for the constraints of the Docker provider.
+# EXPECT: traefik-duplicate-router
+services:
+  users-blue:
+    image: traefik/whoami:v1.11
+    labels:
+      - traefik.enable=true
+      - traefik.constraint-label=public
+      - traefik.http.routers.users.rule=PathPrefix(`/users`)
+      - traefik.http.routers.users.service=users
+      - traefik.http.services.users.loadbalancer.server.port=80
+  users-green:
+    image: traefik/whoami:v1.11
+    labels:
+      - traefik.enable=true
+      - traefik.constraint-label=public
+      - traefik.http.routers.users.rule=PathPrefix(`/users`)
+      - traefik.http.routers.users.service=users
+      - traefik.http.services.users.loadbalancer.server.port=80
+  reports-blue:
+    image: traefik/whoami:v1.11
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.reports.rule=PathPrefix(`/reports`)
+      - traefik.http.services.reports.loadbalancer.server.port=80
+  reports-green:
+    image: traefik/whoami:v1.11
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.reports.rule=PathPrefix(`/report`)
+      - traefik.http.services.reports.loadbalancer.server.port=80

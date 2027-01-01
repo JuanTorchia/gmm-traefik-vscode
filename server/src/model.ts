@@ -39,6 +39,8 @@ export interface TraefikResource {
   name: string;
   range: Range;
   properties: Map<string, Property[]>;
+  /** Several Compose services define this router with the same configuration, which Traefik merges. */
+  replicated?: boolean;
 }
 
 /** Rule of a router, or of a route in an IngressRoute or IngressRouteTCP. */

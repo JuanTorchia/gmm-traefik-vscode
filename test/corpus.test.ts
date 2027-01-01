@@ -69,8 +69,7 @@ describe('upstream Traefik corpus', () => {
       }
     }
     assert.ok(middlewareFields > 300, `Only ${middlewareFields} middleware fields in the corpus`);
-    // Traefik's own integration test sets a bogus label on purpose.
-    assert.deepEqual(findings, ['integration/resources/compose/docker.yml: Unknown Traefik label “traefik.random.value”.']);
+    assert.deepEqual(findings, []);
   });
 
   it('raises no warnings for the command flags of upstream Compose files', () => {

@@ -1,5 +1,5 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
-import { crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, isKnownFlag, isKnownPath, misspelledRouteField, normalizeCatalogPath } from './catalog';
+import { crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, isCustomLabel, isKnownFlag, isKnownPath, misspelledRouteField, normalizeCatalogPath } from './catalog';
 import { AnalyzedDocument, isBasicAuthUsers, optionKind, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 import { unescapedHashDollars } from './composeHash';
@@ -80,6 +80,7 @@ function validateCatalog(document: AnalyzedDocument, settings: ServerSettings): 
     const normalized = normalizeCatalogPath(property.path);
     if (isKnownPath(getEntries(settings.version, kind), normalized)) continue;
     if (isStructuralName(normalized, kind)) continue;
+    if (kind === 'labels' && isCustomLabel(settings.version, normalized)) continue;
     const wrongVersion = isKnownPath(getEntries(otherVersion, kind), normalized);
     diagnostics.push({
       range: property.keyRange,
@@ -143,7 +144,7 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
       if (!rule && resource.protocol !== 'udp') diagnostics.push(issue(resource.range, 'traefik-router-rule', `Router “${resource.name}” has no rule.`));
       if (!service && !isParentRouter(resource, settings, workspace)) diagnostics.push(issue(resource.range, 'traefik-router-service', `Router “${resource.name}” has no service.`));
     }
-    if (resource.properties.get('rule')?.length && (resource.properties.get('rule')?.length ?? 0) > 1) {
+    if (!resource.replicated && (resource.properties.get('rule')?.length ?? 0) > 1) {
       diagnostics.push(issue(resource.range, 'traefik-duplicate-router', `Router “${resource.name}” is defined more than once.`, DiagnosticSeverity.Error));
     }
     const allowInterpolation = document.kind === 'compose';
