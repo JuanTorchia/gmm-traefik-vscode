@@ -131,6 +131,7 @@ suite('traefik extension', () => {
     'dynamic/rules.yml',
     'kubernetes/ingressroute-errors.yml',
     'compose/docker-compose.yml',
+    'compose/compose.blue-green.yml',
     'compose/compose.flags.yml',
     'compose/compose.security.yml',
     'kubernetes/ingressroute.yml',

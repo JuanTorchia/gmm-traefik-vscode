@@ -48,7 +48,7 @@ const COMMON_DYNAMIC: CatalogEntry[] = entries([
 const HUB_MIDDLEWARES = ['apikey', 'distributedratelimit', 'hmac', 'jwt', 'ldap', 'oauth2clientcredentials',
   'oauth2tokenintrospection', 'oidc', 'opa', 'waf'];
 
-const LABEL_ONLY = entries(['traefik.enable', 'traefik.docker.network'], 'Traefik Docker/Swarm label.');
+const LABEL_ONLY = entries(['traefik.enable', 'traefik.docker.network', 'traefik.docker.lbswarm'], 'Traefik Docker/Swarm label.');
 
 // Options that Traefik 2.0 to 2.10 accept and the 2.11 reference no longer has.
 const EARLIER_V2_FLAGS = entries([
@@ -138,6 +138,32 @@ export function isKnownFlag(version: ServerSettings['version'], name: string): b
 /** Maps of plain values, whose keys may contain dots: --tracing.resourceAttributes.service.name. */
 function isFreeFormMap(entry: CatalogEntry, all: CatalogEntry[]): boolean {
   return entry.path.endsWith('._name_') && !all.some((other) => other.path.startsWith(`${entry.path}.`));
+}
+
+const LABEL_SECTIONS = ['routers', 'services', 'middlewares'];
+const LABEL_ROOTS = ['http', 'tcp', 'udp', 'tls', 'docker', 'swarm', 'enable'];
+// Traefik fails on any unknown label that starts with these.
+const DECODED_LABEL = /^(?:http|tcp|udp|enable)/;
+const V1_LABELS = ['frontend', 'backend', 'protocol'];
+
+/**
+ * Whether a label that is not an option is one Traefik ignores on purpose, such as the
+ * `traefik.constraint-label` of provider constraints, and not a typo or an option in the wrong place.
+ */
+export function isCustomLabel(version: ServerSettings['version'], [, root = '', section = '']: string[]): boolean {
+  if (DECODED_LABEL.test(root) || [...LABEL_ROOTS, ...LABEL_SECTIONS].some((name) => isWithinOneEdit(name, root))) return false;
+  if ([...LABEL_SECTIONS, ...V1_LABELS].includes(section) || V1_LABELS.includes(root)) return false;
+  return !getEntries(version, 'labels').some((entry) => entry.path.split('.').includes(root))
+    && !getEntries(version, 'static').some((entry) => entry.path.split('.')[0] === root);
+}
+
+/** Equal, or one letter added, missing, changed or swapped with the next. */
+function isWithinOneEdit(left: string, right: string): boolean {
+  let start = 0;
+  while (start < left.length && left[start] === right[start]) start += 1;
+  const [a, b] = [left.slice(start), right.slice(start)];
+  return a.slice(1) === b.slice(1) || a.slice(1) === b || a === b.slice(1)
+    || (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2));
 }
 
 export function completionChildren(entriesToSearch: CatalogEntry[], parent: string[]): string[] {

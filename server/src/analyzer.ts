@@ -6,6 +6,7 @@ import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-pars
 import { hasComposeInterpolation, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { isDynamicYaml } from './dynamicYaml';
 import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, isBasicAuthUsers, Property, TraefikResource } from './model';
+import { isReplicatedRouter, ServiceLabels } from './replicatedRouters';
 import { CommandArgument, flagArguments, flagName, flagValues, isTraefikImage, readsEveryArgument, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
 
 const TRAEFIK_KINDS = /^\s*kind:\s*(?:IngressRoute|Middleware|IngressRouteTCP|MiddlewareTCP|IngressRouteUDP)\b/im;
@@ -363,8 +364,13 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
   const masked = maskGoTemplates(analyzed.text);
   const parsed = parseAllDocuments(masked, { keepSourceTokens: true, uniqueKeys: false });
   readLabelValues(document, parsed, parsedLabels);
-  if (!runsTraefikImage) return analyzed;
   const services = composeServices(document, parsed);
+  const repeatedRouters = analyzed.resources.filter((resource) => resource.type === 'routers' && (resource.properties.get('rule')?.length ?? 0) > 1);
+  if (repeatedRouters.length > 0) {
+    const labels = services.flatMap(({ node, walk }) => serviceLabels(node, walk));
+    for (const router of repeatedRouters) router.replicated = isReplicatedRouter(router, labels);
+  }
+  if (!runsTraefikImage) return analyzed;
   const commands = services.flatMap(({ node, walk }) => serviceCommand(node, walk, masked) ?? []);
   analyzed.commandFlags = commands.flatMap(({ flags }) => flags);
   analyzed.serviceOptions = commands.map(({ options }) => options);
@@ -420,6 +426,29 @@ function composeServices(document: TextDocument, parsed: ReturnType<typeof parse
       return isMap(node) ? { node, walk: throughAlias(walk, pair.value) } : [];
     });
   });
+}
+
+/** The labels of the containers and, in Swarm, of the service: a provider reads only one of the two. */
+function serviceLabels(service: YAMLMap<unknown, unknown>, walk: YamlWalk): ServiceLabels[] {
+  const deploy = yamlField(service, 'deploy', walk);
+  const sections = [yamlField(service, 'labels', walk), isMap(deploy?.node) ? yamlField(deploy.node, 'labels', deploy.walk) : undefined];
+  return sections.flatMap((section): ServiceLabels[] => {
+    if (isMap(section?.node)) {
+      return [yamlEntries(section.node, section.walk).map(({ key, pair, walk: entryWalk }) => [key.toLowerCase(), labelText(entryWalk.aliases.resolve(pair.value), walk.document)] as const)];
+    }
+    if (!isSeq(section?.node)) return [];
+    return [section.node.items.map((item) => {
+      const text = labelText(section.walk.aliases.resolve(item), walk.document);
+      const separator = text.indexOf('=');
+      return [text.slice(0, separator).trim().toLowerCase(), text.slice(separator + 1)] as const;
+    })];
+  });
+}
+
+/** Text of a label, with its template actions instead of their placeholders. */
+function labelText(node: unknown, document: TextDocument): string {
+  const source = document.getText().slice(...nodeOffsets(node));
+  return source.includes('{{') ? source.replace(/^(["'])([\s\S]*)\1$/, '$2') : scalarString(node) ?? '';
 }
 
 function serviceVersions(service: YAMLMap<unknown, unknown>, walk: YamlWalk): CommandFlag['versions'] | undefined {
