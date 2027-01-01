@@ -62,6 +62,27 @@ jobs:
       - name: Install and run the npm language server package
         run: npm run npm:check
 
+      # The published package may not have the code of this commit yet, so the action runs the one built above.
+      - name: Action accepts valid configuration
+        uses: ./
+        with:
+          version: file:./npm/out
+          paths: |
+            examples/dynamic/routes.yml
+            docs/demo/traefik.yml
+
+      - name: Action finds errors
+        id: action-errors
+        continue-on-error: true
+        uses: ./
+        with:
+          version: file:./npm/out
+          paths: examples/dynamic/rules.yml
+
+      - name: Action failed on errors
+        if: steps.action-errors.outcome != 'failure'
+        run: exit 1
+
       - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:

@@ -20,6 +20,14 @@ traefik-language-server --stdio
 
 The editor starts the command and talks to it over standard input and output. See the [setup for Neovim, Helix and Zed](https://github.com/JuanTorchia/gmm-traefik-vscode#other-editors) and the [settings](https://github.com/JuanTorchia/gmm-traefik-vscode#settings).
 
+To check files in a terminal or in CI, without an editor:
+
+```sh
+traefik-language-server check [--traefik-version 2.11|3.8] [path...]
+```
+
+It exits with 1 when it finds errors, and with 2 when it cannot run. There is also a [GitHub Action](https://github.com/JuanTorchia/gmm-traefik-vscode#terminal-and-github-actions).
+
 The server does not run Traefik, Docker or kubectl, opens no network connections and sends no telemetry. It reads configuration and certificate files inside the workspace.
 
 This is the server used by the [Traefik extension for VS Code](https://marketplace.visualstudio.com/items?itemName=gmm.gmm-traefik-vscode). Report problems in the [issue tracker](https://github.com/JuanTorchia/gmm-traefik-vscode/issues).
