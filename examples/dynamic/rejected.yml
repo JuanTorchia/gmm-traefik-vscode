@@ -1,0 +1,24 @@
+# Mistakes that Traefik reports only in its log. Because of the first two, it discards this whole file.
+# It rejects the router "database", since a connection without TLS does not carry the domain.
+# EXPECT: traefik-invalid-value traefik-empty-option traefik-tcp-tls-required
+http:
+  middlewares:
+    slow-down:
+      rateLimit:
+        average: 100
+        period: 1 minute # Write 1m.
+    secure-headers:
+      headers: {}
+tcp:
+  routers:
+    database:
+      rule: HostSNI(`db.example.com`) # Add tls, or match HostSNI(`*`).
+      service: database
+    any-connection:
+      rule: HostSNI(`*`)
+      service: database
+  services:
+    database:
+      loadBalancer:
+        servers:
+          - address: database:5432

@@ -8,6 +8,7 @@ These commented configurations are intentionally small enough to study and reali
 | Kubernetes Gateway provider (3.8) | [YAML](gateway-provider/traefik.yml) · [TOML](gateway-provider/traefik.toml) | Conflicting options in YAML and a deprecated selector in TOML. |
 | File-provider routing | [`dynamic/routes.yml`](dynamic/routes.yml) | Routers, services, middleware references, outline, navigation, and expected reference diagnostics. |
 | Router rule syntax | [`dynamic/rules.yml`](dynamic/rules.yml) | Rules that Traefik rejects, with a quick fix for single quotes, and a rule that is valid in v2 only. |
+| Configuration that Traefik discards | [`dynamic/rejected.yml`](dynamic/rejected.yml) | An invalid duration and an empty middleware, which make Traefik discard the whole file, and a TCP router that matches a domain without TLS. |
 | Docker labels | [`compose/docker-compose.yml`](compose/docker-compose.yml) | List-form labels, segment completion, router rules, service ports, middleware options, and an expected unknown-option diagnostic. |
 | Router shared by Compose services | [`compose/compose.blue-green.yml`](compose/compose.blue-green.yml) | A router that two services define with the same labels, which Traefik merges, one whose labels differ, which Traefik drops, and a custom label. |
 | Flags in a Compose `command` | [`compose/compose.flags.yml`](compose/compose.flags.yml) | A Traefik service without labels and an expected unknown-flag diagnostic. |

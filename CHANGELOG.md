@@ -12,6 +12,8 @@
 - Warn about a `basicAuth` password hash in Compose labels whose `$` is not doubled, with a quick fix. Compose replaces parts of the hash with empty variables and Traefik answers 401. Variables such as `${USERS}` and `$HASH` are accepted.
 - Validate the `match` of each route in `IngressRoute` and `IngressRouteTCP` with the same rule checks and quick fix. Kubernetes accepts a rule such as ``Host(`a.com`) && PathPrefx(`/api`)``, but Traefik disables the router and answers 404. The `syntax` of the route selects v2 or v3.
 - Warn about unknown fields in `IngressRoute`, `IngressRouteTCP` and `IngressRouteUDP`, from the official CRD schemas, and describe the known ones on hover. Kubernetes rejects `entrypoints`, `middleware` and `tls.certresolver`; the warning gives the right capital letters when only those differ.
+- Report values of the wrong type in YAML, TOML and labels, such as `average: many`, `priority: high`, `period: 1 minute`, `attempts: "3x"` or `frameDeny: yes`, and empty middlewares such as `headers: {}` or `buffering: {}`. Because of a single one, Traefik discards the whole dynamic file, or every label of the container, and only its log says so. Values with `${VARIABLES}` or `{{ templates }}` are accepted. The results match `traefik:v3.8.3` and `traefik:v2.11`.
+- Report a TCP router whose rule is ``HostSNI(`db.example.com`)`` without `tls`, which Traefik rejects. ``HostSNI(`*`)`` stays valid. It is an error in YAML and TOML, and a warning in Compose labels, where another Compose file can add `tls`.
 
 ### Fixed
 

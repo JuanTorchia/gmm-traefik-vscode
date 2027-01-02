@@ -1,8 +1,9 @@
 import { Diagnostic, DiagnosticSeverity, Range } from 'vscode-languageserver/node';
 import { crdCatalogPath, findEntry, getEntries, hasComposeInterpolation, isCustomLabel, isKnownFlag, isKnownPath, misspelledRouteField, normalizeCatalogPath } from './catalog';
-import { AnalyzedDocument, isBasicAuthUsers, optionKind, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, enablesTls, isBasicAuthUsers, optionKind, Property, propertyValues, RouterRule, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 import { certificateDiagnostics } from './certificates';
 import { unescapedHashDollars } from './composeHash';
+import { acceptsValue, dynamicPath, isFileOnly, isOptionException, OptionType, optionType, parentPaths } from './optionTypes';
 import { invalidArguments, parseRule, RuleFinding, RuleSyntax, syntaxOf, unknownMatchers } from './rule';
 
 const WEAK_CIPHER = /(?:RC4|3DES|DES-CBC|NULL|EXPORT|MD5)/i;
@@ -25,6 +26,8 @@ export function validateDocument(
     diagnostics.push(...validateServersTransport(document));
   }
   diagnostics.push(...validateResources(document, settings, workspace));
+  // After a syntax error, the values read may not be the written ones.
+  if (document.syntaxDiagnostics.length === 0) diagnostics.push(...validateValues(document, settings), ...validateTcpTls(document, workspace));
   diagnostics.push(...routerRules(document).flatMap((rule) => validateRule(rule, ruleSyntaxes(document, rule, settings, workspace))));
   if (document.kind === 'compose') diagnostics.push(...validateHashEscaping(document));
   if (settings.tlsLint) diagnostics.push(...[document.properties, ...document.serviceOptions].flatMap(validateTls));
@@ -167,6 +170,70 @@ function validateResources(document: AnalyzedDocument, settings: ServerSettings,
     diagnostics.push(issue(document.resources[0]?.range ?? Range.create(0, 0, 0, 1), 'traefik-router-rule', 'IngressRoute has no route match expression.'));
   }
   return diagnostics;
+}
+
+const TYPE_NAMES: Record<Exclude<OptionType, 'group'>, string> = {
+  integer: 'an integer',
+  boolean: 'true or false',
+  duration: 'a duration such as 30s or 1m30s',
+};
+
+/** Values that make Traefik discard the whole file, or every label of the container. */
+function validateValues(document: AnalyzedDocument, settings: ServerSettings): Diagnostic[] {
+  if (document.kind !== 'dynamic' && document.kind !== 'compose' && !document.readsItself) return [];
+  const versions = [settings.version, ...document.imageVersions];
+  const effect = document.kind === 'compose' ? 'Traefik ignores every label of this service' : 'Traefik discards the whole file';
+  let parents: Set<string> | undefined;
+  return document.properties.flatMap((property) => {
+    // Traefik reads the first document of a YAML stream, and ignores null values.
+    if (property.yamlDocumentIndex || property.value === null || property.value === undefined) return [];
+    const path = dynamicPath(document, property);
+    const type = optionType(path);
+    if (!type || isRendered(document, property)) return [];
+    if (versions.some((version) => isOptionException(version, path)) || (document.kind === 'compose' && isFileOnly(path))) return [];
+    const name = property.displayPath.at(-1)!;
+    if (type !== 'group') {
+      return acceptsValue(type, property.value) ? [] : issue(property.valueRange, 'traefik-invalid-value',
+        `“${name}” must be ${TYPE_NAMES[type]}, not “${property.valueText}”. ${effect}.`, DiagnosticSeverity.Error);
+    }
+    parents ??= parentPaths(document);
+    return parents.has(path.join('.')) ? [] : issue(property.keyRange, 'traefik-empty-option',
+      `“${name}” has no options. ${effect}. Add one or remove “${name}”.`, DiagnosticSeverity.Error);
+  });
+}
+
+/** Whether a template or a variable writes part of the value. */
+function isRendered(document: AnalyzedDocument, property: Property): boolean {
+  if (property.templated || property.partial || hasComposeInterpolation(property.valueText)) return true;
+  if (!document.text.includes('{{')) return false;
+  const { start, end } = property.valueRange;
+  return Boolean(property.inherited) || document.text.split(/\r?\n/).slice(start.line, end.line + 1).some((line) => line.includes('{{'));
+}
+
+// Actions that can render a tls option, unlike the ones that only choose or repeat the text around them.
+const RENDERED_LINES = /^[ \t]*{{-?\s*(?!\/\*|(?:if|else|end|with|range|define|break|continue)\b|\$[\w.]*\s*:?=)/m;
+const SHARED_LABELS = /^\s*(?:extends|label_file)\s*:/m;
+
+/** TCP routers that match a domain without TLS, which Traefik rejects because only TLS carries the server name. */
+function validateTcpTls(document: AnalyzedDocument, workspace: WorkspaceDefinitions): Diagnostic[] {
+  const isCompose = document.kind === 'compose';
+  const routers = document.resources.filter(({ protocol, type }) => protocol === 'tcp' && type === 'routers');
+  if (routers.length === 0 || (isCompose ? SHARED_LABELS : RENDERED_LINES).test(document.text)) return [];
+  // A variable in the name of a router with TLS can stand for any router.
+  if (routers.some((router) => hasComposeInterpolation(router.name) && enablesTls(router))) return [];
+  return routers.flatMap((router) => {
+    const rule = first(router, 'rule');
+    if (!rule || rule.templated || enablesTls(router) || (isCompose && workspace.composeTlsRouters.has(router.name.toLowerCase()))) return [];
+    const { calls, bare, error } = parseRule(rule.valueText);
+    if (error || isPartialRule(rule, bare)) return [];
+    const [domain] = calls.filter(({ name, negated }) => name.toLowerCase() === 'hostsni' && !negated).flatMap(({ args }) => args);
+    // A variable alone may hold the “*” that needs no TLS.
+    if (!domain || ['', '*'].includes(domain.replace(/\$\{[^}]*\}|\$\w+/g, ''))) return [];
+    return issue(rule.valueRange, 'traefik-tcp-tls-required',
+      `Router “${router.name}” matches the domain “${domain}” without TLS, so Traefik rejects it. Add tls to the router, or use HostSNI(\`*\`) for connections without TLS.`,
+      // Another Compose file outside the workspace can still add tls to these labels.
+      isCompose ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error);
+  });
 }
 
 function isParentRouter(resource: TraefikResource, settings: ServerSettings, workspace: WorkspaceDefinitions): boolean {

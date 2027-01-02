@@ -22,6 +22,7 @@ function analyzeDynamicFile(file: string, text: string): AnalyzedDocument | unde
   const document = TextDocument.create(pathToFileURL(file).toString(), file.toLowerCase().endsWith('.toml') ? 'toml' : 'yaml', 0, text);
   const analyzed = analyzeDocument(document);
   if (analyzed.kind === 'dynamic') return analyzed;
-  // Other files only tell which rule syntax their Traefik applies to the routers of the workspace.
-  return analyzed.defaultsToRuleSyntaxV2 ? { ...analyzed, resources: [], entryPoints: new Set(), certificateResolvers: new Set() } : undefined;
+  // Other files only tell which rule syntax their Traefik applies to the routers of the workspace, and which TCP routers have TLS.
+  const resources = analyzed.kind === 'compose' ? analyzed.resources.filter((resource) => resource.protocol === 'tcp' && resource.type === 'routers') : [];
+  return analyzed.defaultsToRuleSyntaxV2 || resources.length > 0 ? { ...analyzed, resources, entryPoints: new Set(), certificateResolvers: new Set() } : undefined;
 }

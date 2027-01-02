@@ -104,6 +104,14 @@ export interface AnalyzedDocument {
   syntaxDiagnostics: Diagnostic[];
 }
 
+/** Whether a TCP router enables TLS. Traefik ignores a tls that is null or that has a value other than true. */
+export function enablesTls({ properties }: TraefikResource): boolean {
+  const tls = properties.get('tls')?.at(-1);
+  if (!tls) return [...properties.keys()].some((field) => field.startsWith('tls.'));
+  if (tls.value === null || tls.value === undefined) return false;
+  return typeof tls.value === 'object' || Boolean(tls.templated || tls.partial) || tls.valueText.includes('$') || /^(?:true)?$/i.test(tls.valueText);
+}
+
 const DYNAMIC_ROOTS = new Set(['http', 'tcp', 'udp', 'tls']);
 
 /** Kind of the options below a path, which depends on its section when the file is both static and dynamic. */
@@ -119,6 +127,8 @@ export interface WorkspaceDefinitions {
   middlewares: Map<string, Set<string>>;
   /** HTTP routers that other routers name in parentRefs (multi-layer routing). */
   parentRouters: Set<string>;
+  /** TCP routers that some Compose file gives TLS, which another Compose file may complete. */
+  composeTlsRouters: Set<string>;
   /** Some file in the workspace sets core.defaultRuleSyntax to v2. */
   defaultsToRuleSyntaxV2: boolean;
 }
