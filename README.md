@@ -85,6 +85,8 @@ The extension deliberately does not register a replacement YAML language. Ordina
 
 Every rule can be disabled independently in Settings.
 
+If a diagnostic is wrong, **Report false positive** in its quick fixes opens a new GitHub issue in the browser. The issue form has the rule id, the extension version and the Traefik version filled in; the message, the file and its path are not included, and nothing is sent until you submit the form.
+
 ### Completion and hover
 
 ![Completion](docs/images/completion.png)

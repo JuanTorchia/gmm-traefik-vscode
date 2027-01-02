@@ -8,6 +8,7 @@ const { pathToFileURL } = require('node:url');
 const { createProtocolConnection, StreamMessageReader, StreamMessageWriter } = require('vscode-languageserver/node');
 
 const root = path.resolve(__dirname, '..');
+const { version } = require('../package.json');
 const windows = process.platform === 'win32';
 const temp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'traefik-language-server-'));
 const npm = (...args) => execFileSync(process.execPath, [process.env.npm_execpath, ...args], { cwd: temp, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -28,12 +29,14 @@ async function session(sample, configuration) {
   const diagnostics = new Promise((resolve) => connection.onNotification('textDocument/publishDiagnostics', (params) => {
     if (params.uri === uri && params.diagnostics.length > 0) resolve(params.diagnostics);
   }));
+  let opened;
+  connection.onRequest('window/showDocument', (params) => { opened = params; return { success: true }; });
   connection.listen();
 
   const { capabilities } = await connection.sendRequest('initialize', {
     processId: process.pid,
     rootUri: pathToFileURL(workspace).href,
-    capabilities: { workspace: { configuration: true } },
+    capabilities: { workspace: { configuration: true }, window: { showDocument: { support: true } } },
   });
   assert.ok(capabilities.completionProvider && capabilities.hoverProvider && capabilities.documentSymbolProvider);
   await connection.sendNotification('initialized', {});
@@ -42,11 +45,14 @@ async function session(sample, configuration) {
   });
   const found = await diagnostics;
   const symbols = await connection.sendRequest('textDocument/documentSymbol', { textDocument: { uri } });
+  const actions = await connection.sendRequest('textDocument/codeAction', { textDocument: { uri }, range: found[0].range, context: { diagnostics: [found[0]] } });
+  const report = actions.find((action) => action.command?.command === 'traefik.reportFalsePositive');
+  await connection.sendRequest('workspace/executeCommand', report.command);
   await connection.sendRequest('shutdown');
   await connection.sendNotification('exit');
   assert.equal(await exited, 0);
   connection.dispose();
-  return { codes: found.map((item) => item.code), symbols };
+  return { codes: found.map((item) => item.code), symbols, reported: found[0].code, opened };
 }
 
 async function main() {
@@ -56,10 +62,18 @@ async function main() {
   npm('install', `./${filename}`, '--no-audit', '--no-fund');
 
   await Promise.all([null, { version: '2.11' }].map(async (configuration) => {
-    const { codes, symbols } = await session('examples/dynamic/routes.yml', configuration);
+    const { codes, symbols, reported, opened } = await session('examples/dynamic/routes.yml', configuration);
     console.log(`examples/dynamic/routes.yml with ${JSON.stringify(configuration)}: ${codes.join(', ')}`);
     assert.deepEqual(codes.sort(), ['traefik-undefined-middleware', 'traefik-undefined-service']);
     assert.ok(symbols.length > 0);
+    assert.equal(opened.external, true);
+    assert.deepEqual(Object.fromEntries(new URL(opened.uri).searchParams), {
+      template: 'false_positive.yml',
+      title: `False positive: ${reported}`,
+      rule: reported,
+      'extension-version': version,
+      'traefik-version': configuration?.version ?? '3.8',
+    });
   }));
 }
 
