@@ -6,6 +6,7 @@ import { AST, getStaticTOMLValue, ParseError, parseTOML } from 'toml-eslint-pars
 import { hasComposeInterpolation, normalizeCatalogPath, splitLabelPath } from './catalog';
 import { isDynamicYaml } from './dynamicYaml';
 import { AnalyzedDocument, CertificateReference, CommandFlag, DocumentKind, isBasicAuthUsers, Property, TraefikResource } from './model';
+import { dynamicPath, optionType } from './optionTypes';
 import { isReplicatedRouter, ServiceLabels } from './replicatedRouters';
 import { CommandArgument, flagArguments, flagName, flagValues, isTraefikImage, readsEveryArgument, runsTraefik, splitCommand, traefikImageCatalogs } from './traefikCommand';
 
@@ -357,7 +358,7 @@ function analyzeCompose(document: TextDocument, fileName: string): AnalyzedDocum
     ));
   }
   const analyzed = finish(document.uri, fileName, document.getText(), 'compose', properties, []);
-  const parsedLabels = properties.filter((property) => property.path.at(-1) === 'rule' || isBasicAuthUsers(property));
+  const parsedLabels = properties.filter((property) => ['rule', 'tls'].includes(property.path.at(-1)!) || isBasicAuthUsers(property) || optionType(dynamicPath(analyzed, property)) !== undefined);
   const runsTraefikImage = TRAEFIK_IMAGE.test(analyzed.text);
   if (parsedLabels.length === 0 && !(runsTraefikImage && COMMAND_KEY.test(analyzed.text))) return analyzed;
 

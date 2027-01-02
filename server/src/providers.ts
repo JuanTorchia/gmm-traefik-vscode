@@ -17,7 +17,7 @@ import { completionChildren, crdCatalogPath, findEntry, getEntries, hasComposeIn
 import { positionContains } from './analyzer';
 import { unescapedHashDollars } from './composeHash';
 import { backtickEdits, parseRule } from './rule';
-import { AnalyzedDocument, isBasicAuthUsers, optionKind, Property, propertyValues, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
+import { AnalyzedDocument, enablesTls, isBasicAuthUsers, optionKind, Property, propertyValues, routerRules, ServerSettings, TraefikResource, WorkspaceDefinitions } from './model';
 
 export function provideCompletions(document: AnalyzedDocument, textDocument: TextDocument, position: Position, settings: ServerSettings): CompletionItem[] {
   if (!settings.completion || document.kind === 'none') return [];
@@ -151,6 +151,7 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
     services: new Map(),
     middlewares: new Map(),
     parentRouters: new Set(),
+    composeTlsRouters: new Set(),
     defaultsToRuleSyntaxV2: false,
   };
   for (const document of documents) {
@@ -158,6 +159,7 @@ export function collectWorkspaceDefinitions(documents: Iterable<AnalyzedDocument
     document.entryPoints.forEach((name) => definitions.entryPoints.add(name));
     document.certificateResolvers.forEach((name) => definitions.certificateResolvers.add(name));
     for (const resource of document.resources) {
+      if (document.kind === 'compose' && resource.protocol === 'tcp' && resource.type === 'routers' && enablesTls(resource)) definitions.composeTlsRouters.add(resource.name.toLowerCase());
       parentRouterNames(resource).forEach((name) => definitions.parentRouters.add(name));
       if (resource.type !== 'services' && resource.type !== 'middlewares') continue;
       const target = resource.type === 'services' ? definitions.services : definitions.middlewares;

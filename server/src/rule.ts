@@ -6,6 +6,8 @@ export type RuleSyntax = 'v2' | 'v3';
 export interface MatcherCall {
   name: string;
   args: string[];
+  /** Inside an odd number of “!”. */
+  negated: boolean;
 }
 
 export interface ParsedRule {
@@ -63,6 +65,7 @@ function tokenize(rule: string): Token[] {
 class RuleParser {
   readonly calls: MatcherCall[] = [];
   private index = 0;
+  private negated = false;
 
   constructor(private readonly rule: string, private readonly tokens: Token[]) {}
 
@@ -88,12 +91,18 @@ class RuleParser {
   }
 
   private operand(): void {
-    while (this.accept('!'));
+    const outer = this.negated;
+    while (this.accept('!')) this.negated = !this.negated;
     if (this.accept('(')) {
       this.expression();
       this.close();
-      return;
+    } else {
+      this.matcher();
     }
+    this.negated = outer;
+  }
+
+  private matcher(): void {
     const { type, text, error } = this.token;
     if (type === 'end') throw new RuleSyntaxError('The rule ends where a matcher such as Host(`example.com`) is expected.');
     if (error) throw new RuleSyntaxError(error);
@@ -101,7 +110,7 @@ class RuleParser {
     this.index += 1;
     if (this.token.text === ':') throw new RuleSyntaxError(`“${text}:value” is Traefik v1 syntax. Use ${text}(\`value\`).`);
     if (!this.accept('(')) throw new RuleSyntaxError(`Expected a matcher such as Host(\`example.com\`), found “${text}”.`);
-    this.calls.push({ name: text, args: this.arguments() });
+    this.calls.push({ name: text, args: this.arguments(), negated: this.negated });
   }
 
   private arguments(): string[] {
