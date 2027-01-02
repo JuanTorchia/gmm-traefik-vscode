@@ -157,7 +157,7 @@ export function isOptionException(version: ServerSettings['version'], path: read
 // YAML, which also writes the values of Compose labels, reads these as integers.
 const YAML_INTEGER = /^[+-]?(?:0b[01_]+|0o[0-7_]+|0x[\da-f_]+|\d[\d_]*)$/i;
 const BOOLEAN = /^(?:1|t|T|TRUE|true|True|0|f|F|FALSE|false|False)$/;
-const DURATION = /^[+-]?(?:0|(?:(?:\d+\.?\d*|\.\d+)(?:ns|us|µs|μs|ms|s|m|h))+)$/;
+const DURATION = /^[+-]?(?:0|(?:(?:\d+(?:\.\d*)?|\.\d+)(?:ns|us|µs|μs|ms|s|m|h))+)$/;
 
 /** Whether Traefik can convert the value, following the strconv and time packages of Go. */
 export function acceptsValue(type: Exclude<OptionType, 'group'>, value: unknown): boolean {
